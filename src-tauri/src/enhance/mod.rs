@@ -891,22 +891,55 @@ fn is_usable_proxy_policy(policy: &str) -> bool {
     !policy.is_empty() && !policy.contains(',') && !is_non_proxy_policy(policy)
 }
 
+fn rule_policy(rule: &str) -> Option<&str> {
+    let parts: Vec<&str> = rule.split(',').map(str::trim).collect();
+    let policy_index = if parts.first().is_some_and(|kind| kind.eq_ignore_ascii_case("MATCH")) {
+        1
+    } else {
+        2
+    };
+    parts
+        .get(policy_index)
+        .copied()
+        .filter(|policy| is_usable_proxy_policy(policy))
+}
+
 fn proxy_policy_from_rules(config: &Mapping) -> Option<std::string::String> {
     let rules = config.get("rules")?.as_sequence()?;
+
+    // MATCH is the subscription's default outbound. It usually points to the user's main
+    // select group (for example "节点选择"), so it follows the node selected in the UI.
+    // Picking the first proxy rule instead can choose a url-test group like "自动选择"
+    // and silently ignore the manually selected node.
     for rule in rules.iter().filter_map(Value::as_str) {
-        let parts: Vec<&str> = rule.split(',').map(str::trim).collect();
-        let policy_index = if parts.first().is_some_and(|kind| kind.eq_ignore_ascii_case("MATCH")) {
-            1
-        } else {
-            2
-        };
-        if let Some(policy) = parts.get(policy_index).copied()
-            && is_usable_proxy_policy(policy)
-        {
+        let is_match = rule
+            .split(',')
+            .next()
+            .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("MATCH"));
+        if is_match && let Some(policy) = rule_policy(rule) {
             return Some(policy.to_owned());
         }
     }
-    None
+
+    // Fallback for subscriptions without a MATCH proxy rule: prefer the policy used by
+    // most rules, which is more likely to be the main group than a one-off proxy rule.
+    let mut counts: HashMap<std::string::String, usize> = HashMap::new();
+    let mut best: Option<(std::string::String, usize)> = None;
+    for rule in rules.iter().filter_map(Value::as_str) {
+        let Some(policy) = rule_policy(rule) else {
+            continue;
+        };
+        let current = {
+            let count = counts.entry(policy.to_owned()).or_insert(0);
+            *count += 1;
+            *count
+        };
+        if best.as_ref().is_none_or(|(_, best_count)| current > *best_count) {
+            best = Some((policy.to_owned(), current));
+        }
+    }
+
+    best.map(|(policy, _)| policy)
 }
 
 fn proxy_policy_from_groups(config: &Mapping) -> Option<std::string::String> {
@@ -2155,6 +2188,50 @@ rules:
             Some("PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app,节点选择")
         );
         assert_eq!(rules[1].as_str(), Some("MATCH,DIRECT"));
+    }
+
+    #[test]
+    fn prefers_match_policy_over_the_first_proxy_rule() {
+        let config_str = r"
+rules:
+  - DOMAIN-KEYWORD,mojie,自动选择
+  - DOMAIN-SUFFIX,example.com,节点选择
+  - MATCH,节点选择
+";
+        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
+        let config = apply_app_proxy_rules(
+            config,
+            true,
+            &[app_with_path("Antigravity", "/Applications/Antigravity.app")],
+        );
+
+        let rules = config
+            .get("rules")
+            .and_then(|v| v.as_sequence())
+            .expect("rules should be a sequence");
+        assert_eq!(
+            rules[0].as_str(),
+            Some("PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app,节点选择")
+        );
+        assert_eq!(rules[3].as_str(), Some("MATCH,DIRECT"));
+    }
+
+    #[test]
+    fn prefers_the_most_common_policy_without_a_match_rule() {
+        let config_str = r"
+rules:
+  - DOMAIN-KEYWORD,mojie,自动选择
+  - DOMAIN-SUFFIX,example.com,节点选择
+  - DOMAIN-SUFFIX,example.org,节点选择
+";
+        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
+        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
+
+        let rules = config
+            .get("rules")
+            .and_then(|v| v.as_sequence())
+            .expect("rules should be a sequence");
+        assert_eq!(rules[0].as_str(), Some("PROCESS-NAME-REGEX,(?i)^Safari,节点选择"));
     }
 
     #[test]
