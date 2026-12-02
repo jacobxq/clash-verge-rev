@@ -894,12 +894,7 @@ fn proxy_policy_from_groups(config: &Mapping) -> Option<std::string::String> {
             group
                 .get(*key)
                 .and_then(Value::as_sequence)
-                .is_some_and(|members| {
-                    members
-                        .iter()
-                        .filter_map(Value::as_str)
-                        .any(is_usable_proxy_policy)
-                })
+                .is_some_and(|members| members.iter().filter_map(Value::as_str).any(is_usable_proxy_policy))
         });
         if has_members {
             return Some(name.to_owned());
