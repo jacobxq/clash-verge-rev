@@ -208,6 +208,11 @@ const liteMode = {
 const settingsCatalog: readonly SettingEntry[] = [
   ...group(system, {
     'settings.sections.system.toggles.tunMode': 'TUN 虚拟网卡 vpn',
+    'settings.sections.system.fields.appProxy': {
+      id: 'app-proxy-viewer',
+      dialog: 'app-proxy-viewer',
+      aliases: 'app proxy 应用代理 进程 分流',
+    },
     'settings.sections.proxyControl.actions.uninstallService': {
       id: 'service-uninstall',
       fallback: 'settings.sections.system.toggles.tunMode',

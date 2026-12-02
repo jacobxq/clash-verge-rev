@@ -383,6 +383,10 @@ export async function getSystemHostname() {
   return commands.getSystemHostname()
 }
 
+export async function getInstalledApps() {
+  return commands.getInstalledApps()
+}
+
 export async function getNetworkInterfacesInfo() {
   return commands.getNetworkInterfacesInfo()
 }

@@ -1,10 +1,17 @@
-import { Box } from '@mui/material'
+import { Box, Button } from '@mui/material'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Switch, TooltipIcon, switchChangeValue } from '@/components/base'
+import {
+  DialogRef,
+  Switch,
+  TooltipIcon,
+  switchChangeValue,
+} from '@/components/base'
 import ProxyControlSwitches from '@/components/shared/proxy-control-switches'
 import { useVerge } from '@/hooks/use-verge'
 
+import { AppProxyViewer } from './mods/app-proxy-viewer'
 import { GuardState } from './mods/guard-state'
 import { SettingList, SettingItem } from './mods/setting-comp'
 
@@ -16,6 +23,7 @@ const SettingSystem = ({ onError }: Props) => {
   const { t } = useTranslation()
 
   const { verge, mutateVerge, patchVerge } = useVerge()
+  const appProxyRef = useRef<DialogRef>(null)
 
   const { enable_auto_launch, enable_silent_start } = verge ?? {}
 
@@ -38,6 +46,25 @@ const SettingSystem = ({ onError }: Props) => {
           onError={onError}
         />
       </Box>
+
+      <SettingItem
+        data-setting-target="settings.sections.system.fields.appProxy"
+        label={t('settings.sections.system.fields.appProxy')}
+        extra={
+          <TooltipIcon
+            title={t('settings.sections.system.tooltips.appProxy')}
+            sx={{ opacity: 0.7 }}
+          />
+        }
+      >
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => appProxyRef.current?.open()}
+        >
+          {t('settings.modals.appProxy.actions.manage')}
+        </Button>
+      </SettingItem>
 
       <SettingItem
         data-setting-target="settings.sections.system.fields.autoLaunch"
@@ -87,6 +114,8 @@ const SettingSystem = ({ onError }: Props) => {
           <Switch edge="end" />
         </GuardState>
       </SettingItem>
+
+      <AppProxyViewer ref={appProxyRef} />
     </SettingList>
   )
 }

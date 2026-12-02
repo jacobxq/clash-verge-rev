@@ -904,6 +904,32 @@ export interface TranslationResources {
         }
       }
       modals: {
+        appProxy: {
+          actions: {
+            add: string
+            enableTun: string
+            enableTunDone: string
+            manage: string
+          }
+          description: string
+          fields: {
+            added: string
+            enable: string
+            installedApps: string
+            manual: string
+            processName: string
+            search: string
+            tunRequired: string
+          }
+          messages: {
+            applied: string
+            duplicate: string
+            empty: string
+            invalidProcess: string
+            loadFailed: string
+          }
+          title: string
+        }
         backup: {
           actions: {
             backup: string
@@ -1425,6 +1451,7 @@ export interface TranslationResources {
         }
         system: {
           fields: {
+            appProxy: string
             autoLaunch: string
             silentStart: string
           }
@@ -1440,6 +1467,7 @@ export interface TranslationResources {
             tunMode: string
           }
           tooltips: {
+            appProxy: string
             silentStart: string
           }
         }

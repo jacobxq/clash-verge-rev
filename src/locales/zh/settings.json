@@ -16,11 +16,13 @@
         "systemProxy": "系统代理"
       },
       "tooltips": {
-        "silentStart": "程序启动时以后台模式运行，不显示程序面板"
+        "silentStart": "程序启动时以后台模式运行，不显示程序面板",
+        "appProxy": "仅让选中的应用走代理，其他应用保持直连；需要开启 TUN 模式"
       },
       "fields": {
         "autoLaunch": "开机自启",
-        "silentStart": "静默启动"
+        "silentStart": "静默启动",
+        "appProxy": "应用代理"
       },
       "notifications": {
         "tunMode": {
@@ -509,6 +511,32 @@
         "applied": "设置已应用",
         "invalidRouteExcludeAddress": "请输入有效的 CIDR 网段",
         "routeExcludeAddressHint": "仅支持 IPv4/IPv6 CIDR，例如 192.168.0.0/16 或 fd00::/8"
+      }
+    },
+    "appProxy": {
+      "title": "应用代理",
+      "description": "选中的应用流量走代理，其余应用保持直连。macOS 需开启 TUN 模式才能按进程匹配。",
+      "fields": {
+        "enable": "让选中的应用走代理",
+        "tunRequired": "应用代理需要开启 TUN 模式",
+        "installedApps": "已安装应用",
+        "processName": "进程名",
+        "search": "搜索已安装应用",
+        "manual": "手动输入进程名",
+        "added": "已选应用"
+      },
+      "actions": {
+        "manage": "管理",
+        "add": "添加",
+        "enableTun": "开启 TUN",
+        "enableTunDone": "TUN 模式已开启"
+      },
+      "messages": {
+        "applied": "应用代理规则已生效",
+        "empty": "尚未添加应用",
+        "duplicate": "该应用已在列表中",
+        "invalidProcess": "进程名不能为空或包含逗号",
+        "loadFailed": "读取已安装应用失败，可手动输入进程名"
       }
     },
     "dns": {

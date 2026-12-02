@@ -16,11 +16,13 @@
         "systemProxy": "System Proxy"
       },
       "tooltips": {
-        "silentStart": "Start the program in background mode without displaying the panel"
+        "silentStart": "Start the program in background mode without displaying the panel",
+        "appProxy": "Route only selected apps through the proxy; all other apps stay direct. Requires TUN mode"
       },
       "fields": {
         "autoLaunch": "Auto Launch",
-        "silentStart": "Silent Start"
+        "silentStart": "Silent Start",
+        "appProxy": "App Proxy"
       },
       "notifications": {
         "tunMode": {
@@ -509,6 +511,32 @@
         "applied": "Settings Applied",
         "invalidRouteExcludeAddress": "Please enter a valid CIDR block",
         "routeExcludeAddressHint": "Only IPv4/IPv6 CIDR is supported, such as 192.168.0.0/16 or fd00::/8"
+      }
+    },
+    "appProxy": {
+      "title": "App Proxy",
+      "description": "Traffic from selected apps goes through the proxy; everything else stays direct. On macOS, TUN mode must be enabled for process matching.",
+      "fields": {
+        "enable": "Route selected apps through the proxy",
+        "tunRequired": "TUN mode is required for app proxy",
+        "installedApps": "Installed apps",
+        "processName": "Process name",
+        "search": "Search installed apps",
+        "manual": "Enter a process name manually",
+        "added": "Selected apps"
+      },
+      "actions": {
+        "manage": "Manage",
+        "add": "Add",
+        "enableTun": "Enable TUN",
+        "enableTunDone": "TUN mode enabled"
+      },
+      "messages": {
+        "applied": "App proxy rules applied",
+        "empty": "No apps selected yet",
+        "duplicate": "This app is already in the list",
+        "invalidProcess": "Enter a process name without commas",
+        "loadFailed": "Could not load installed apps; enter a process name manually"
       }
     },
     "dns": {

@@ -23,6 +23,7 @@
      GitHub, so they never reach users. -->
 ## v2.6.0
 
+- **macOS 新增「应用代理」，可指定应用走代理而其余流量直连**
 - **Mihomo 内核升级至 v1.19.34**
 
 <details>

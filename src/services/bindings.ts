@@ -22,6 +22,7 @@ export const commands = {
   getNetworkInterfaces: () =>
     __TAURI_INVOKE<string[]>('get_network_interfaces'),
   getSystemHostname: () => __TAURI_INVOKE<string>('get_system_hostname'),
+  getInstalledApps: () => __TAURI_INVOKE<InstalledApp[]>('get_installed_apps'),
   restartApp: () => __TAURI_INVOKE<null>('restart_app'),
   installUpdate: (
     version: string,
@@ -187,6 +188,22 @@ export const commands = {
 }
 
 /* Types */
+export type AppProxyApp = AppProxyApp_Serialize | AppProxyApp_Deserialize
+
+export type AppProxyApp_Deserialize = {
+  uid?: string
+  name?: string
+  process?: string
+  enabled?: boolean
+}
+
+export type AppProxyApp_Serialize = {
+  uid: string
+  name: string
+  process: string
+  enabled: boolean
+}
+
 export type AutoProxy = {
   enable: boolean
   url: string
@@ -405,6 +422,9 @@ export type IVerge_Deserialize = {
   sysproxy_tray_icon?: boolean | null
   tun_tray_icon?: boolean | null
   enable_tun_mode?: boolean | null
+  /**  Route only the selected applications through the proxy. */
+  enable_app_proxy?: boolean | null
+  app_proxy_apps?: AppProxyApp_Deserialize[] | null
   enable_auto_launch?: boolean | null
   enable_silent_start?: boolean | null
   enable_system_proxy?: boolean | null
@@ -496,6 +516,9 @@ export type IVerge_Serialize = {
   sysproxy_tray_icon: boolean | null
   tun_tray_icon: boolean | null
   enable_tun_mode: boolean | null
+  /**  Route only the selected applications through the proxy. */
+  enable_app_proxy: boolean | null
+  app_proxy_apps?: AppProxyApp_Serialize[]
   enable_auto_launch: boolean | null
   enable_silent_start: boolean | null
   enable_system_proxy: boolean | null
@@ -566,6 +589,12 @@ export type IconInfo = {
 }
 
 export type InstallUpdateOutcome = 'installed' | 'cancelled' | 'update_changed'
+
+export type InstalledApp = {
+  name: string
+  process: string
+  path: string
+}
 
 export type InterfaceAddress =
   | ({ V4: IpAddress } & { V6?: never })

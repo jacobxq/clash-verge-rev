@@ -18,14 +18,14 @@ use crate::config::dns::{DnsOverrideState, dns_override_source};
 use crate::core::handle::Handle;
 use crate::utils::dirs;
 use crate::{
-    config::{Config, IProfiles, IVerge, PrfItem},
+    config::{AppProxyApp, Config, IProfiles, IVerge, PrfItem},
     constants,
     utils::tmpl,
 };
 use anyhow::{Context as _, Result};
 use clash_verge_logging::{Type, logging};
 use parking_lot::Mutex;
-use serde_yaml_ng::{Mapping, Value};
+use serde_yaml_ng::{Mapping, Sequence, Value};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash as _, Hasher as _};
 use std::sync::Arc;
@@ -37,6 +37,8 @@ type ResultLog = Vec<(String, String)>;
 struct ConfigValues {
     clash_config: Mapping,
     enable_tun: bool,
+    enable_app_proxy: bool,
+    app_proxy_apps: Vec<AppProxyApp>,
     enable_builtin: bool,
     socks_enabled: bool,
     http_enabled: bool,
@@ -124,6 +126,8 @@ async fn get_config_values(profile_uid: &str) -> ConfigValues {
     let verge_arc = verge.latest_arc();
     let IVerge {
         ref enable_tun_mode,
+        ref enable_app_proxy,
+        ref app_proxy_apps,
         ref enable_builtin_enhanced,
         ref verge_socks_enabled,
         ref verge_http_enabled,
@@ -142,6 +146,9 @@ async fn get_config_values(profile_uid: &str) -> ConfigValues {
         dns_settings.enabled,
     );
 
+    let enable_app_proxy = enable_app_proxy.unwrap_or(false);
+    let app_proxy_apps = app_proxy_apps.clone().unwrap_or_default();
+
     #[cfg(not(target_os = "windows"))]
     let redir_enabled = verge_arc.verge_redir_enabled.unwrap_or(false);
 
@@ -154,6 +161,8 @@ async fn get_config_values(profile_uid: &str) -> ConfigValues {
     ConfigValues {
         clash_config,
         enable_tun,
+        enable_app_proxy,
+        app_proxy_apps,
         enable_builtin,
         socks_enabled,
         http_enabled,
@@ -843,6 +852,46 @@ async fn apply_dns_settings(config: Mapping, enable_dns_settings: bool) -> (Mapp
     (config, Mapping::new())
 }
 
+/// Process rules must be prepended so they win over domain rules from the subscription.
+fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp]) -> Mapping {
+    if !enabled {
+        return config;
+    }
+
+    let mut injected = Sequence::new();
+    for app in apps.iter().filter(|app| app.enabled) {
+        let process = app.process.trim();
+        if process.is_empty() {
+            continue;
+        }
+        let escaped: std::string::String = process
+            .chars()
+            .flat_map(|ch| {
+                if "\\.+*?()|[]{}^$".contains(ch) {
+                    vec!['\\', ch]
+                } else {
+                    vec![ch]
+                }
+            })
+            .collect();
+        injected.push(Value::String(format!("PROCESS-NAME-REGEX,(?i)^{escaped}$,PROXY")));
+    }
+
+    if !injected.is_empty() {
+        if !config.contains_key("rules") {
+            config.insert("rules".into(), Value::Sequence(Sequence::new()));
+        }
+        if let Some(Value::Sequence(existing)) = config.get_mut("rules") {
+            let mut merged = injected;
+            merged.append(existing);
+            *existing = merged;
+        }
+    }
+
+    config.insert("find-process-mode".into(), Value::String("always".into()));
+    config
+}
+
 /// Returns the enhanced profile, its original keys, script logs, and DNS override decision.
 pub async fn enhance(
     profiles: &IProfiles,
@@ -852,6 +901,8 @@ pub async fn enhance(
     let ConfigValues {
         clash_config,
         enable_tun,
+        enable_app_proxy,
+        app_proxy_apps,
         enable_builtin,
         socks_enabled,
         http_enabled,
@@ -930,6 +981,7 @@ pub async fn enhance(
 
     notify_discarded_keys(authoritative.overridden(&authoritative.fingerprints, &authoritative.current(&config)));
     let config = authoritative.enforce(config);
+    let config = apply_app_proxy_rules(config, enable_app_proxy, &app_proxy_apps);
     let config = ensure_tun_default_mtu(config);
     let config = ensure_lan_bind_address(config);
 

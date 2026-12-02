@@ -16,11 +16,13 @@
         "systemProxy": "系統代理"
       },
       "tooltips": {
-        "silentStart": "程序啟動時以後台模式執行，不顯示程序面板"
+        "silentStart": "程序啟動時以後台模式執行，不顯示程序面板",
+        "appProxy": "Route only selected apps through the proxy; all other apps stay direct. Requires TUN mode"
       },
       "fields": {
         "autoLaunch": "開機自啟",
-        "silentStart": "靜默啟動"
+        "silentStart": "靜默啟動",
+        "appProxy": "App Proxy"
       },
       "notifications": {
         "tunMode": {
@@ -509,6 +511,32 @@
         "applied": "設定已套用",
         "invalidRouteExcludeAddress": "請輸入有效的 CIDR 網段",
         "routeExcludeAddressHint": "僅支援 IPv4/IPv6 CIDR，例如 192.168.0.0/16 或 fd00::/8"
+      }
+    },
+    "appProxy": {
+      "title": "App Proxy",
+      "description": "Traffic from selected apps goes through the proxy; everything else stays direct. On macOS, TUN mode must be enabled for process matching.",
+      "fields": {
+        "enable": "Route selected apps through the proxy",
+        "tunRequired": "TUN mode is required for app proxy",
+        "installedApps": "Installed apps",
+        "processName": "Process name",
+        "search": "Search installed apps",
+        "manual": "Enter a process name manually",
+        "added": "Selected apps"
+      },
+      "actions": {
+        "manage": "Manage",
+        "add": "Add",
+        "enableTun": "Enable TUN",
+        "enableTunDone": "TUN mode enabled"
+      },
+      "messages": {
+        "applied": "App proxy rules applied",
+        "empty": "No apps selected yet",
+        "duplicate": "This app is already in the list",
+        "invalidProcess": "Enter a process name without commas",
+        "loadFailed": "Could not load installed apps; enter a process name manually"
       }
     },
     "dns": {

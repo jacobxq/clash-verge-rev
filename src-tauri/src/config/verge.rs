@@ -67,6 +67,12 @@ pub struct IVerge {
 
     pub enable_tun_mode: Option<bool>,
 
+    /// Route only the selected applications through the proxy.
+    pub enable_app_proxy: Option<bool>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_proxy_apps: Option<Vec<AppProxyApp>>,
+
     pub enable_auto_launch: Option<bool>,
 
     pub enable_silent_start: Option<bool>,
@@ -205,6 +211,15 @@ pub struct IVerge {
     pub hover_jump_navigator_delay: Option<u64>,
 
     pub enable_external_controller: Option<bool>,
+}
+
+#[derive(Default, Debug, Clone, Deserialize, Serialize, specta::Type)]
+#[serde(default)]
+pub struct AppProxyApp {
+    pub uid: String,
+    pub name: String,
+    pub process: String,
+    pub enabled: bool,
 }
 
 #[derive(Default, Debug, Clone, Deserialize, Serialize, specta::Type)]
