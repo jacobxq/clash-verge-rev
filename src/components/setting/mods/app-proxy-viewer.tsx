@@ -37,6 +37,7 @@ interface DraftApp {
   uid: string
   name: string
   process: string
+  path: string
   enabled: boolean
 }
 
@@ -60,6 +61,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
           uid: app.uid || nanoid(),
           name: app.name || app.process,
           process: app.process,
+          path: app.path ?? '',
           enabled: app.enabled ?? true,
         })),
       )
@@ -97,7 +99,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
       .slice(0, 100)
   }, [installed, apps, query])
 
-  const addApp = (name: string, process: string) => {
+  const addApp = (name: string, process: string, path = '') => {
     const trimmedProcess = process.trim()
     if (!trimmedProcess || trimmedProcess.includes(',')) {
       showNotice.error('settings.modals.appProxy.messages.invalidProcess')
@@ -117,6 +119,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
         uid: nanoid(),
         name: name.trim() || trimmedProcess,
         process: trimmedProcess,
+        path,
         enabled: true,
       },
     ])
@@ -130,6 +133,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
       uid: app.uid,
       name: app.name,
       process: app.process,
+      path: app.path,
       enabled: app.enabled,
     })),
   })
@@ -280,7 +284,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
             {candidates.map((app) => (
               <ListItemButton
                 key={app.path}
-                onClick={() => addApp(app.name, app.process)}
+                onClick={() => addApp(app.name, app.process, app.path)}
               >
                 <ListItemText primary={app.name} secondary={app.process} />
               </ListItemButton>

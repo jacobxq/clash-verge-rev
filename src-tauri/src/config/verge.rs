@@ -219,6 +219,7 @@ pub struct AppProxyApp {
     pub uid: String,
     pub name: String,
     pub process: String,
+    pub path: String,
     pub enabled: bool,
 }
 
@@ -535,6 +536,7 @@ mod app_proxy_patch_tests {
                 uid: "uid".into(),
                 name: "Safari".into(),
                 process: "Safari".into(),
+                path: "/Applications/Safari.app".into(),
                 enabled: true,
             }]),
             ..Default::default()

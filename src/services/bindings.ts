@@ -194,6 +194,7 @@ export type AppProxyApp_Deserialize = {
   uid?: string
   name?: string
   process?: string
+  path?: string
   enabled?: boolean
 }
 
@@ -201,6 +202,7 @@ export type AppProxyApp_Serialize = {
   uid: string
   name: string
   process: string
+  path: string
   enabled: boolean
 }
 

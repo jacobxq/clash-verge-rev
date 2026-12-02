@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   getBaseConfig,
   getRuleProviders,
@@ -7,7 +7,8 @@ import {
 
 import { useClashInfo, useRuntimeConfig } from '@/hooks/use-clash'
 import { useVerge } from '@/hooks/use-verge'
-import { getProxyView, getSystemProxy } from '@/services/cmds'
+import { enhanceProfiles, getProxyView, getSystemProxy } from '@/services/cmds'
+import { mutate } from '@/services/mutate'
 import { useQuery } from '@/services/query-client'
 import { useRunState } from '@/store/app-store-context'
 import { resolveDisplayedMixedPort } from '@/utils/mixed-port'
@@ -53,6 +54,14 @@ export const AppDataProvider = ({
   const { verge } = useVerge()
   const { data: runtimeConfig } = useRuntimeConfig()
   const { clashInfo } = useClashInfo()
+
+  useEffect(() => {
+    if (!verge?.enable_app_proxy) return
+    void mutate(() => enhanceProfiles(), {
+      id: 'enhance-app-proxy-on-start',
+      errorNotice: false,
+    })
+  }, [verge?.enable_app_proxy])
 
   const {
     data: proxyView,

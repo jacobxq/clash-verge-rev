@@ -147,7 +147,22 @@ async fn get_config_values(profile_uid: &str) -> ConfigValues {
     );
 
     let enable_app_proxy = enable_app_proxy.unwrap_or(false);
-    let app_proxy_apps = app_proxy_apps.clone().unwrap_or_default();
+    let mut app_proxy_apps = app_proxy_apps.clone().unwrap_or_default();
+
+    // Entries saved before app paths were tracked still need path-based rules: Electron
+    // apps route traffic through child processes whose names differ from the bundle name.
+    if enable_app_proxy
+        && app_proxy_apps.iter().any(|app| app.path.is_empty())
+        && let Ok(installed) = crate::cmd::get_installed_apps().await
+    {
+        for app in app_proxy_apps.iter_mut().filter(|app| app.path.is_empty()) {
+            if let Some(found) = installed.iter().find(|item| {
+                item.process.eq_ignore_ascii_case(&app.process) || item.name.eq_ignore_ascii_case(&app.name)
+            }) {
+                app.path = found.path.clone().into();
+            }
+        }
+    }
 
     #[cfg(not(target_os = "windows"))]
     let redir_enabled = verge_arc.verge_redir_enabled.unwrap_or(false);
@@ -858,6 +873,19 @@ fn is_non_proxy_policy(policy: &str) -> bool {
     upper == "DIRECT" || upper.starts_with("DIRECT-") || upper == "REJECT" || upper.starts_with("REJECT-")
 }
 
+fn regex_escape(value: &str) -> std::string::String {
+    value
+        .chars()
+        .flat_map(|ch| {
+            if "\\.+*?()|[]{}".contains(ch) {
+                vec!['\\', ch]
+            } else {
+                vec![ch]
+            }
+        })
+        .collect()
+}
+
 fn is_usable_proxy_policy(policy: &str) -> bool {
     let policy = policy.trim();
     !policy.is_empty() && !policy.contains(',') && !is_non_proxy_policy(policy)
@@ -956,22 +984,23 @@ fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp
 
     let mut injected = Sequence::new();
     for app in apps.iter().filter(|app| app.enabled) {
-        let process = app.process.trim();
-        if process.is_empty() {
+        let path = app.path.trim();
+        if !path.is_empty() && !path.contains(',') {
+            let escaped = regex_escape(path);
+            injected.push(Value::String(format!(
+                "PROCESS-PATH-REGEX,(?i)^{escaped},{proxy_policy}"
+            )));
             continue;
         }
-        let escaped: std::string::String = process
-            .chars()
-            .flat_map(|ch| {
-                if "\\.+*?()|[]{}".contains(ch) {
-                    vec!['\\', ch]
-                } else {
-                    vec![ch]
-                }
-            })
-            .collect();
+
+        let process = app.process.trim();
+        if process.is_empty() || process.contains(',') {
+            continue;
+        }
+        let escaped = regex_escape(process);
+        // No trailing anchor: Electron helpers append suffixes to the bundle process name.
         injected.push(Value::String(format!(
-            "PROCESS-NAME-REGEX,(?i)^{escaped}$,{proxy_policy}"
+            "PROCESS-NAME-REGEX,(?i)^{escaped},{proxy_policy}"
         )));
     }
 
@@ -2066,7 +2095,15 @@ mod app_proxy_rule_tests {
             uid: "uid".into(),
             name: "name".into(),
             process: process.into(),
+            path: "".into(),
             enabled: true,
+        }
+    }
+
+    fn app_with_path(process: &str, path: &str) -> AppProxyApp {
+        AppProxyApp {
+            path: path.into(),
+            ..app(process)
         }
     }
 
@@ -2088,12 +2125,36 @@ rules:
             .expect("rules should be a sequence");
         let rules: Vec<&str> = rules.iter().filter_map(|rule| rule.as_str()).collect();
 
-        assert_eq!(rules[0], "PROCESS-NAME-REGEX,(?i)^Safari$,节点选择");
+        assert_eq!(rules[0], "PROCESS-NAME-REGEX,(?i)^Safari,节点选择");
         assert_eq!(rules[1], "DOMAIN-SUFFIX,example.com,DIRECT");
         assert_eq!(rules[2], "MATCH,DIRECT");
         assert_eq!(rules[3], "DOMAIN,ads.example,REJECT");
         assert_eq!(rules[4], "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve");
         assert_eq!(config.get("find-process-mode").and_then(Value::as_str), Some("always"));
+    }
+
+    #[test]
+    fn uses_app_path_to_cover_electron_child_processes() {
+        let config_str = r"
+rules:
+  - MATCH,节点选择
+";
+        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
+        let config = apply_app_proxy_rules(
+            config,
+            true,
+            &[app_with_path("Antigravity", "/Applications/Antigravity.app")],
+        );
+
+        let rules = config
+            .get("rules")
+            .and_then(|v| v.as_sequence())
+            .expect("rules should be a sequence");
+        assert_eq!(
+            rules[0].as_str(),
+            Some("PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app,节点选择")
+        );
+        assert_eq!(rules[1].as_str(), Some("MATCH,DIRECT"));
     }
 
     #[test]
@@ -2122,7 +2183,7 @@ proxies:
             .get("rules")
             .and_then(|v| v.as_sequence())
             .expect("rules should be a sequence");
-        assert_eq!(rules[0].as_str(), Some("PROCESS-NAME-REGEX,(?i)^Safari$,节点选择"));
+        assert_eq!(rules[0].as_str(), Some("PROCESS-NAME-REGEX,(?i)^Safari,节点选择"));
         assert_eq!(rules[1].as_str(), Some("MATCH,DIRECT"));
     }
 
