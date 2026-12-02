@@ -1,7 +1,7 @@
 {
   "configRoots": [
-    "Library/Application Support/io.github.clash-verge-rev.clash-verge-rev",
-    "Library/Application Support/io.github.clash-verge-rev.clash-verge-rev.dev"
+    "Library/Application Support/io.github.jacobxq.clash-verge-appproxy",
+    "Library/Application Support/io.github.jacobxq.clash-verge-appproxy.dev"
   ],
   "configDirectories": ["profiles"],
   "configExtensions": [".yaml", ".yml", ".json", ".js"],
