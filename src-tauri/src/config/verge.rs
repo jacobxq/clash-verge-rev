@@ -441,6 +441,8 @@ impl IVerge {
         patch_opt_field!(self, patch, tun_tray_icon);
 
         patch_opt_field!(self, patch, enable_tun_mode);
+        patch_opt_field!(self, patch, enable_app_proxy);
+        patch_opt_field!(self, patch, app_proxy_apps);
         patch_opt_field!(self, patch, enable_auto_launch);
         patch_opt_field!(self, patch, enable_silent_start);
         patch_opt_field!(self, patch, enable_hover_jump_navigator);
@@ -516,5 +518,40 @@ impl IVerge {
         } else {
             LevelFilter::Info
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used, clippy::panic, reason = "tests assert by panicking")]
+mod app_proxy_patch_tests {
+    use super::{AppProxyApp, IVerge};
+
+    #[test]
+    fn app_proxy_fields_survive_a_patch() {
+        let mut base = IVerge::default();
+        let patch = IVerge {
+            enable_app_proxy: Some(true),
+            app_proxy_apps: Some(vec![AppProxyApp {
+                uid: "uid".into(),
+                name: "Safari".into(),
+                process: "Safari".into(),
+                enabled: true,
+            }]),
+            ..Default::default()
+        };
+
+        base.patch_config(&patch);
+
+        assert_eq!(base.enable_app_proxy, Some(true));
+        let apps = base
+            .app_proxy_apps
+            .as_ref()
+            .expect("app_proxy_apps should be saved");
+        assert_eq!(apps.len(), 1);
+        assert_eq!(apps[0].process, "Safari");
+
+        let yaml = serde_yaml_ng::to_string(&base).expect("IVerge should serialize");
+        assert!(yaml.contains("enable_app_proxy: true"));
+        assert!(yaml.contains("app_proxy_apps:"));
     }
 }

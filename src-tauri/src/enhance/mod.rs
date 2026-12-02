@@ -852,6 +852,37 @@ async fn apply_dns_settings(config: Mapping, enable_dns_settings: bool) -> (Mapp
     (config, Mapping::new())
 }
 
+fn is_non_proxy_policy(policy: &str) -> bool {
+    let policy = policy.trim();
+    let upper = policy.to_ascii_uppercase();
+    upper == "DIRECT"
+        || upper.starts_with("DIRECT-")
+        || upper == "REJECT"
+        || upper.starts_with("REJECT-")
+}
+
+/// Rewrite a subscription rule so it cannot send non-selected apps through a proxy.
+fn force_rule_direct(rule: &mut std::string::String) {
+    let parts: Vec<&str> = rule.split(',').map(str::trim).collect();
+    let policy_index = if parts.first().is_some_and(|kind| kind.eq_ignore_ascii_case("MATCH")) {
+        1
+    } else {
+        2
+    };
+
+    if parts.len() <= policy_index || is_non_proxy_policy(parts[policy_index]) {
+        return;
+    }
+
+    let mut rewritten = parts[..policy_index].join(",");
+    rewritten.push_str(",DIRECT");
+    if parts.len() > policy_index + 1 {
+        rewritten.push(',');
+        rewritten.push_str(&parts[policy_index + 1..].join(","));
+    }
+    *rule = rewritten;
+}
+
 /// Process rules must be prepended so they win over domain rules from the subscription.
 fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp]) -> Mapping {
     if !enabled {
@@ -867,7 +898,7 @@ fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp
         let escaped: std::string::String = process
             .chars()
             .flat_map(|ch| {
-                if "\\.+*?()|[]{}^$".contains(ch) {
+                if "\\.+*?()|[]{}".contains(ch) {
                     vec!['\\', ch]
                 } else {
                     vec![ch]
@@ -882,6 +913,13 @@ fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp
             config.insert("rules".into(), Value::Sequence(Sequence::new()));
         }
         if let Some(Value::Sequence(existing)) = config.get_mut("rules") {
+            // Keep the subscription rule matchers, but disable every proxy policy. Only the
+            // process rules injected above should be allowed to choose a proxy in this mode.
+            for rule in existing.iter_mut() {
+                if let Value::String(raw) = rule {
+                    force_rule_direct(raw);
+                }
+            }
             let mut merged = injected;
             merged.append(existing);
             *existing = merged;
@@ -1948,5 +1986,69 @@ proxy-groups:
             .expect("proxies should be a sequence");
         assert_eq!(proxies.len(), 1);
         assert_eq!(proxies[0].as_str(), Some("DIRECT"));
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used, clippy::panic, reason = "tests assert by panicking")]
+mod app_proxy_rule_tests {
+    use super::{AppProxyApp, Mapping, Value, apply_app_proxy_rules};
+
+    fn app(process: &str) -> AppProxyApp {
+        AppProxyApp {
+            uid: "uid".into(),
+            name: "name".into(),
+            process: process.into(),
+            enabled: true,
+        }
+    }
+
+    #[test]
+    fn only_selected_process_keeps_a_proxy_policy() {
+        let config_str = r#"
+rules:
+  - DOMAIN-SUFFIX,example.com,节点选择
+  - MATCH,节点选择
+  - DOMAIN,ads.example,REJECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+"#;
+        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
+        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
+
+        let rules = config
+            .get("rules")
+            .and_then(|v| v.as_sequence())
+            .expect("rules should be a sequence");
+        let rules: Vec<&str> = rules
+            .iter()
+            .filter_map(|rule| rule.as_str())
+            .collect();
+
+        assert_eq!(rules[0], "PROCESS-NAME-REGEX,(?i)^Safari$,PROXY");
+        assert_eq!(rules[1], "DOMAIN-SUFFIX,example.com,DIRECT");
+        assert_eq!(rules[2], "MATCH,DIRECT");
+        assert_eq!(rules[3], "DOMAIN,ads.example,REJECT");
+        assert_eq!(rules[4], "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve");
+        assert_eq!(
+            config.get("find-process-mode").and_then(Value::as_str),
+            Some("always")
+        );
+    }
+
+    #[test]
+    fn disabled_app_proxy_does_not_rewrite_rules() {
+        let config_str = r#"
+rules:
+  - MATCH,节点选择
+"#;
+        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
+        let config = apply_app_proxy_rules(config, false, &[app("Safari")]);
+
+        let rules = config
+            .get("rules")
+            .and_then(|v| v.as_sequence())
+            .expect("rules should be a sequence");
+        assert_eq!(rules[0].as_str(), Some("MATCH,节点选择"));
+        assert_eq!(config.get("find-process-mode"), None);
     }
 }

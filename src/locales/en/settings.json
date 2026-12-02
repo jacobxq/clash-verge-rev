@@ -17,7 +17,7 @@
       },
       "tooltips": {
         "silentStart": "Start the program in background mode without displaying the panel",
-        "appProxy": "Route only selected apps through the proxy; all other apps stay direct. Requires TUN mode"
+        "appProxy": "Route only selected apps through the proxy; all other apps stay direct. TUN mode is optional"
       },
       "fields": {
         "autoLaunch": "Auto Launch",
@@ -515,7 +515,7 @@
     },
     "appProxy": {
       "title": "App Proxy",
-      "description": "Selected apps go through the proxy; everything else keeps the current system proxy behavior. Enable TUN only if process names are missing from the connection list.",
+      "description": "Selected apps go through the proxy; everything else stays direct. Enable TUN only if process names are missing from the connection list.",
       "fields": {
         "enable": "Route selected apps through the proxy",
         "systemProxyHint": "System proxy can already identify processes. Enable TUN only if the connection list shows no process name.",
