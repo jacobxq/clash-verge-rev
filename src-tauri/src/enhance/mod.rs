@@ -2002,13 +2002,13 @@ mod app_proxy_rule_tests {
 
     #[test]
     fn only_selected_process_keeps_a_proxy_policy() {
-        let config_str = r#"
+        let config_str = r"
 rules:
   - DOMAIN-SUFFIX,example.com,节点选择
   - MATCH,节点选择
   - DOMAIN,ads.example,REJECT
   - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-"#;
+";
         let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
         let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
 
@@ -2028,10 +2028,10 @@ rules:
 
     #[test]
     fn disabled_app_proxy_does_not_rewrite_rules() {
-        let config_str = r#"
+        let config_str = r"
 rules:
   - MATCH,节点选择
-"#;
+";
         let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
         let config = apply_app_proxy_rules(config, false, &[app("Safari")]);
 
