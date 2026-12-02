@@ -543,10 +543,7 @@ mod app_proxy_patch_tests {
         base.patch_config(&patch);
 
         assert_eq!(base.enable_app_proxy, Some(true));
-        let apps = base
-            .app_proxy_apps
-            .as_ref()
-            .expect("app_proxy_apps should be saved");
+        let apps = base.app_proxy_apps.as_ref().expect("app_proxy_apps should be saved");
         assert_eq!(apps.len(), 1);
         assert_eq!(apps[0].process, "Safari");
 

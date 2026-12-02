@@ -855,10 +855,7 @@ async fn apply_dns_settings(config: Mapping, enable_dns_settings: bool) -> (Mapp
 fn is_non_proxy_policy(policy: &str) -> bool {
     let policy = policy.trim();
     let upper = policy.to_ascii_uppercase();
-    upper == "DIRECT"
-        || upper.starts_with("DIRECT-")
-        || upper == "REJECT"
-        || upper.starts_with("REJECT-")
+    upper == "DIRECT" || upper.starts_with("DIRECT-") || upper == "REJECT" || upper.starts_with("REJECT-")
 }
 
 /// Rewrite a subscription rule so it cannot send non-selected apps through a proxy.
@@ -2019,20 +2016,14 @@ rules:
             .get("rules")
             .and_then(|v| v.as_sequence())
             .expect("rules should be a sequence");
-        let rules: Vec<&str> = rules
-            .iter()
-            .filter_map(|rule| rule.as_str())
-            .collect();
+        let rules: Vec<&str> = rules.iter().filter_map(|rule| rule.as_str()).collect();
 
         assert_eq!(rules[0], "PROCESS-NAME-REGEX,(?i)^Safari$,PROXY");
         assert_eq!(rules[1], "DOMAIN-SUFFIX,example.com,DIRECT");
         assert_eq!(rules[2], "MATCH,DIRECT");
         assert_eq!(rules[3], "DOMAIN,ads.example,REJECT");
         assert_eq!(rules[4], "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve");
-        assert_eq!(
-            config.get("find-process-mode").and_then(Value::as_str),
-            Some("always")
-        );
+        assert_eq!(config.get("find-process-mode").and_then(Value::as_str), Some("always"));
     }
 
     #[test]
