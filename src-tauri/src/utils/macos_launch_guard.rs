@@ -182,8 +182,12 @@ pub const fn move_decision(
     }
 }
 
+#[allow(unreachable_code)]
 pub fn enforce_before_initialization() -> LaunchDisposition {
     clash_verge_i18n::sync_locale(None);
+
+    // This fork is distributed as a standalone build and may run from any volume.
+    return LaunchDisposition::Continue;
 
     let executable = match std::env::current_exe() {
         Ok(executable) => executable,
