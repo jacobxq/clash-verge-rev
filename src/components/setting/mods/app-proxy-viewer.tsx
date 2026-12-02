@@ -18,10 +18,12 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BaseDialog, DialogRef, Switch } from '@/components/base'
+import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
 import { enhanceProfiles, getInstalledApps } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
+import { requestService } from '@/services/service-request'
 
 import { useSettingDialog } from '../settings-search-context'
 
@@ -41,6 +43,7 @@ interface DraftApp {
 export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
   const { t } = useTranslation()
   const { verge, patchVerge } = useVerge()
+  const { isTunModeAvailable } = useSystemState()
 
   const [open, setOpen] = useState(false)
   const [installed, setInstalled] = useState<InstalledApp[]>([])
@@ -121,9 +124,32 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
     setManual('')
   }
 
+  const proxySettings = (): Partial<IVergeConfig> => ({
+    enable_app_proxy: enabled,
+    app_proxy_apps: apps.map((app) => ({
+      uid: app.uid,
+      name: app.name,
+      process: app.process,
+      enabled: app.enabled,
+    })),
+  })
+
+  const enableWithService = (settings: Partial<IVergeConfig>) => {
+    if (!isTunModeAvailable) {
+      requestService({
+        reason: 'tunNeedsService',
+        restore: { ...settings, enable_tun_mode: true },
+      })
+      return true
+    }
+    return false
+  }
+
   const onEnableTun = useLockFn(async () => {
     try {
-      await patchVerge({ enable_tun_mode: true })
+      const settings = proxySettings()
+      if (enableWithService(settings)) return
+      await patchVerge({ ...settings, enable_tun_mode: true })
       showNotice.success('settings.modals.appProxy.actions.enableTunDone')
     } catch (err) {
       showNotice.error(err)
@@ -133,20 +159,14 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
   const onSave = useLockFn(async () => {
     setSaving(true)
     try {
-      await patchVerge({
-        enable_app_proxy: enabled,
-        app_proxy_apps: apps.map((app) => ({
-          uid: app.uid,
-          name: app.name,
-          process: app.process,
-          enabled: app.enabled,
-        })),
-      })
+      const settings = proxySettings()
+      await patchVerge(settings)
       await mutate(() => enhanceProfiles(), {
         id: 'enhance-profiles',
         errorNotice: false,
       })
       setOpen(false)
+      if (enabled && enableWithService(settings)) return
       showNotice.success('settings.modals.appProxy.messages.applied')
     } catch (err) {
       showNotice.error(err)
@@ -182,16 +202,24 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
           />
         </ListItem>
 
-        {enabled && !verge?.enable_tun_mode && (
+        {enabled && (!verge?.enable_tun_mode || !isTunModeAvailable) && (
           <Alert
             severity="warning"
             action={
               <Button size="small" onClick={onEnableTun}>
-                {t('settings.modals.appProxy.actions.enableTun')}
+                {t(
+                  isTunModeAvailable
+                    ? 'settings.modals.appProxy.actions.enableTun'
+                    : 'settings.sections.proxyControl.actions.installService',
+                )}
               </Button>
             }
           >
-            {t('settings.modals.appProxy.fields.tunRequired')}
+            {t(
+              isTunModeAvailable
+                ? 'settings.modals.appProxy.fields.tunRequired'
+                : 'settings.sections.proxyControl.tooltips.tunUnavailable',
+            )}
           </Alert>
         )}
 
