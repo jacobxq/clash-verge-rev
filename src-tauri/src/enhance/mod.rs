@@ -858,6 +858,73 @@ fn is_non_proxy_policy(policy: &str) -> bool {
     upper == "DIRECT" || upper.starts_with("DIRECT-") || upper == "REJECT" || upper.starts_with("REJECT-")
 }
 
+fn is_usable_proxy_policy(policy: &str) -> bool {
+    let policy = policy.trim();
+    !policy.is_empty() && !policy.contains(',') && !is_non_proxy_policy(policy)
+}
+
+fn proxy_policy_from_rules(config: &Mapping) -> Option<std::string::String> {
+    let rules = config.get("rules")?.as_sequence()?;
+    for rule in rules.iter().filter_map(Value::as_str) {
+        let parts: Vec<&str> = rule.split(',').map(str::trim).collect();
+        let policy_index = if parts.first().is_some_and(|kind| kind.eq_ignore_ascii_case("MATCH")) {
+            1
+        } else {
+            2
+        };
+        if let Some(policy) = parts.get(policy_index).copied()
+            && is_usable_proxy_policy(policy)
+        {
+            return Some(policy.to_owned());
+        }
+    }
+    None
+}
+
+fn proxy_policy_from_groups(config: &Mapping) -> Option<std::string::String> {
+    let groups = config.get("proxy-groups")?.as_sequence()?;
+    for group in groups.iter().filter_map(Value::as_mapping) {
+        let Some(name) = group.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        if !is_usable_proxy_policy(name) {
+            continue;
+        }
+        let has_members = ["proxies", "use"].iter().any(|key| {
+            group
+                .get(*key)
+                .and_then(Value::as_sequence)
+                .is_some_and(|members| {
+                    members
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .any(is_usable_proxy_policy)
+                })
+        });
+        if has_members {
+            return Some(name.to_owned());
+        }
+    }
+    None
+}
+
+fn proxy_policy_from_proxies(config: &Mapping) -> Option<std::string::String> {
+    config
+        .get("proxies")?
+        .as_sequence()?
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|name| is_usable_proxy_policy(name))
+        .map(str::to_owned)
+}
+
+/// Find a policy name that actually exists in the generated config.
+fn pick_proxy_policy(config: &Mapping) -> Option<std::string::String> {
+    proxy_policy_from_rules(config)
+        .or_else(|| proxy_policy_from_groups(config))
+        .or_else(|| proxy_policy_from_proxies(config))
+}
+
 /// Rewrite a subscription rule so it cannot send non-selected apps through a proxy.
 fn force_rule_direct(rule: &mut std::string::String) {
     let parts: Vec<&str> = rule.split(',').map(str::trim).collect();
@@ -886,6 +953,12 @@ fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp
         return config;
     }
 
+    // Mihomo validates that every rule policy exists. Subscriptions rarely define a policy
+    // literally named "PROXY", so reuse one of their real proxy groups instead.
+    let Some(proxy_policy) = pick_proxy_policy(&config) else {
+        return config;
+    };
+
     let mut injected = Sequence::new();
     for app in apps.iter().filter(|app| app.enabled) {
         let process = app.process.trim();
@@ -902,7 +975,9 @@ fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp
                 }
             })
             .collect();
-        injected.push(Value::String(format!("PROCESS-NAME-REGEX,(?i)^{escaped}$,PROXY")));
+        injected.push(Value::String(format!(
+            "PROCESS-NAME-REGEX,(?i)^{escaped}$,{proxy_policy}"
+        )));
     }
 
     if !injected.is_empty() {
@@ -2018,12 +2093,42 @@ rules:
             .expect("rules should be a sequence");
         let rules: Vec<&str> = rules.iter().filter_map(|rule| rule.as_str()).collect();
 
-        assert_eq!(rules[0], "PROCESS-NAME-REGEX,(?i)^Safari$,PROXY");
+        assert_eq!(rules[0], "PROCESS-NAME-REGEX,(?i)^Safari$,节点选择");
         assert_eq!(rules[1], "DOMAIN-SUFFIX,example.com,DIRECT");
         assert_eq!(rules[2], "MATCH,DIRECT");
         assert_eq!(rules[3], "DOMAIN,ads.example,REJECT");
         assert_eq!(rules[4], "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve");
         assert_eq!(config.get("find-process-mode").and_then(Value::as_str), Some("always"));
+    }
+
+    #[test]
+    fn uses_a_real_proxy_group_when_rules_have_no_proxy_policy() {
+        let config_str = r"
+rules:
+  - MATCH,DIRECT
+proxy-groups:
+  - name: 节点选择
+    type: select
+    proxies:
+      - DIRECT
+      - 节点A
+proxies:
+  - name: 节点A
+    type: ss
+    server: example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: secret
+";
+        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
+        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
+
+        let rules = config
+            .get("rules")
+            .and_then(|v| v.as_sequence())
+            .expect("rules should be a sequence");
+        assert_eq!(rules[0].as_str(), Some("PROCESS-NAME-REGEX,(?i)^Safari$,节点选择"));
+        assert_eq!(rules[1].as_str(), Some("MATCH,DIRECT"));
     }
 
     #[test]
@@ -2040,6 +2145,24 @@ rules:
             .and_then(|v| v.as_sequence())
             .expect("rules should be a sequence");
         assert_eq!(rules[0].as_str(), Some("MATCH,节点选择"));
+        assert_eq!(config.get("find-process-mode"), None);
+    }
+
+    #[test]
+    fn skips_injection_when_no_proxy_policy_exists() {
+        let config_str = r"
+rules:
+  - MATCH,DIRECT
+";
+        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
+        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
+
+        let rules = config
+            .get("rules")
+            .and_then(|v| v.as_sequence())
+            .expect("rules should be a sequence");
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].as_str(), Some("MATCH,DIRECT"));
         assert_eq!(config.get("find-process-mode"), None);
     }
 }
