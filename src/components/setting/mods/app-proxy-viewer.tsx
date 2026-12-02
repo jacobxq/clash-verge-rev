@@ -166,7 +166,6 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
         errorNotice: false,
       })
       setOpen(false)
-      if (enabled && enableWithService(settings)) return
       showNotice.success('settings.modals.appProxy.messages.applied')
     } catch (err) {
       showNotice.error(err)
@@ -202,24 +201,20 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
           />
         </ListItem>
 
-        {enabled && (!verge?.enable_tun_mode || !isTunModeAvailable) && (
+        {enabled && !verge?.enable_tun_mode && (
           <Alert
-            severity="warning"
+            severity="info"
             action={
               <Button size="small" onClick={onEnableTun}>
                 {t(
                   isTunModeAvailable
-                    ? 'settings.modals.appProxy.actions.enableTun'
+                    ? 'settings.modals.appProxy.actions.optionalTun'
                     : 'settings.sections.proxyControl.actions.installService',
                 )}
               </Button>
             }
           >
-            {t(
-              isTunModeAvailable
-                ? 'settings.modals.appProxy.fields.tunRequired'
-                : 'settings.sections.proxyControl.tooltips.tunUnavailable',
-            )}
+            {t('settings.modals.appProxy.fields.systemProxyHint')}
           </Alert>
         )}
 

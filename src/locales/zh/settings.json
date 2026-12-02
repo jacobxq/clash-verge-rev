@@ -515,10 +515,10 @@
     },
     "appProxy": {
       "title": "应用代理",
-      "description": "选中的应用流量走代理，其余应用保持直连。macOS 需开启 TUN 模式才能按进程匹配。",
+      "description": "选中的应用走代理，其余应用保持当前系统代理行为。只有连接列表看不到进程名时，才需要开启 TUN 模式。",
       "fields": {
         "enable": "让选中的应用走代理",
-        "tunRequired": "应用代理需要开启 TUN 模式",
+        "systemProxyHint": "系统代理已能识别进程；若连接列表看不到进程名，再开启 TUN 模式。",
         "installedApps": "已安装应用",
         "processName": "进程名",
         "search": "搜索已安装应用",
@@ -529,6 +529,7 @@
         "manage": "管理",
         "add": "添加",
         "enableTun": "开启 TUN",
+        "optionalTun": "开启 TUN（可选）",
         "enableTunDone": "TUN 模式已开启"
       },
       "messages": {

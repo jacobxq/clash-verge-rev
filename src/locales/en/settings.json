@@ -515,10 +515,10 @@
     },
     "appProxy": {
       "title": "App Proxy",
-      "description": "Traffic from selected apps goes through the proxy; everything else stays direct. On macOS, TUN mode must be enabled for process matching.",
+      "description": "Selected apps go through the proxy; everything else keeps the current system proxy behavior. Enable TUN only if process names are missing from the connection list.",
       "fields": {
         "enable": "Route selected apps through the proxy",
-        "tunRequired": "TUN mode is required for app proxy",
+        "systemProxyHint": "System proxy can already identify processes. Enable TUN only if the connection list shows no process name.",
         "installedApps": "Installed apps",
         "processName": "Process name",
         "search": "Search installed apps",
@@ -529,6 +529,7 @@
         "manage": "Manage",
         "add": "Add",
         "enableTun": "Enable TUN",
+        "optionalTun": "Enable TUN (optional)",
         "enableTunDone": "TUN mode enabled"
       },
       "messages": {

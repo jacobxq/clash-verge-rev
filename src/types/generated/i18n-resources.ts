@@ -910,6 +910,7 @@ export interface TranslationResources {
             enableTun: string
             enableTunDone: string
             manage: string
+            optionalTun: string
           }
           description: string
           fields: {
@@ -919,7 +920,7 @@ export interface TranslationResources {
             manual: string
             processName: string
             search: string
-            tunRequired: string
+            systemProxyHint: string
           }
           messages: {
             applied: string
