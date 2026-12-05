@@ -45,19 +45,19 @@ const buttonStyle = {
 
 const addButtonStyle = {
   ...buttonStyle,
-  backgroundColor: '#4CAF50',
-  color: 'white',
+  backgroundColor: 'success.main',
+  color: 'success.contrastText',
   '&:hover': {
-    backgroundColor: '#388E3C',
+    backgroundColor: 'success.dark',
   },
 }
 
 const deleteButtonStyle = {
   ...buttonStyle,
-  backgroundColor: '#FF5252',
-  color: 'white',
+  backgroundColor: 'error.main',
+  color: 'error.contrastText',
   '&:hover': {
-    backgroundColor: '#D32F2F',
+    backgroundColor: 'error.dark',
   },
 }
 
@@ -181,6 +181,8 @@ export const HeaderConfiguration = forwardRef<ClashHeaderConfigingRef>(
       <BaseDialog
         open={open}
         title={t('settings.sections.externalCors.title')}
+        presentation="drawer"
+        drawerWidth="default"
         contentSx={{ width: 500 }}
         okBtn={loading ? t('shared.statuses.saving') : t('shared.actions.save')}
         cancelBtn={t('shared.actions.cancel')}
@@ -273,13 +275,18 @@ export const HeaderConfiguration = forwardRef<ClashHeaderConfigingRef>(
               <div
                 style={{
                   marginTop: 12,
-                  padding: 8,
-                  backgroundColor: '#f5f5f5',
-                  borderRadius: 4,
+                  padding: '8px 10px',
+                  backgroundColor: 'var(--surface-subtle)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 8,
                 }}
               >
                 <div
-                  style={{ color: '#666', fontSize: 12, fontStyle: 'italic' }}
+                  style={{
+                    color: 'var(--text-secondary)',
+                    fontSize: 12,
+                    lineHeight: 1.45,
+                  }}
                 >
                   {t('settings.sections.externalCors.messages.alwaysIncluded', {
                     urls: DEV_URLS.join(', '),

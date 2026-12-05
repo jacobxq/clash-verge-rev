@@ -142,6 +142,8 @@ export function ThemeViewer(props: { ref?: React.Ref<DialogRef> }) {
     <BaseDialog
       open={open}
       title={t('settings.components.verge.theme.title')}
+      presentation="drawer"
+      drawerWidth="default"
       okBtn={t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}
       contentSx={{ width: 400, maxHeight: 505, overflow: 'auto', pb: 0 }}

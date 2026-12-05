@@ -1,10 +1,11 @@
 import { CloseRounded } from '@mui/icons-material'
 import {
-  Snackbar,
   Alert,
+  alpha,
+  Box,
   IconButton,
   Link,
-  Box,
+  Snackbar,
   Stack,
   type SnackbarOrigin,
 } from '@mui/material'
@@ -13,10 +14,10 @@ import { useTranslation } from 'react-i18next'
 
 import {
   boundNoticeText,
-  subscribeNotices,
-  hideNotice,
   getSnapshotNotices,
+  hideNotice,
   showNotice,
+  subscribeNotices,
 } from '@/services/notice-service'
 import type { TranslationKey } from '@/types/generated/i18n-keys'
 import { openExternalUrl } from '@/utils/open-external-url'
@@ -311,15 +312,15 @@ export const NoticeManager: React.FC<NoticeManagerProps> = ({ position }) => {
     <Box
       sx={{
         position: 'fixed',
-        top: anchorOrigin.vertical === 'top' ? '20px' : 'auto',
-        bottom: anchorOrigin.vertical === 'bottom' ? '20px' : 'auto',
-        left: anchorOrigin.horizontal === 'left' ? '20px' : 'auto',
-        right: anchorOrigin.horizontal === 'right' ? '20px' : 'auto',
+        top: anchorOrigin.vertical === 'top' ? '16px' : 'auto',
+        bottom: anchorOrigin.vertical === 'bottom' ? '16px' : 'auto',
+        left: anchorOrigin.horizontal === 'left' ? '16px' : 'auto',
+        right: anchorOrigin.horizontal === 'right' ? '16px' : 'auto',
         zIndex: 1500,
         display: 'flex',
         flexDirection: 'column',
         gap: '10px',
-        maxWidth: '360px',
+        maxWidth: '376px',
       }}
     >
       {currentNotices.map((notice) => (
@@ -327,6 +328,7 @@ export const NoticeManager: React.FC<NoticeManagerProps> = ({ position }) => {
           key={notice.id}
           open={true}
           anchorOrigin={anchorOrigin}
+          className="cv-toast-enter"
           sx={{
             position: 'relative',
             transform: 'none',
@@ -339,8 +341,42 @@ export const NoticeManager: React.FC<NoticeManagerProps> = ({ position }) => {
         >
           <Alert
             severity={notice.type}
-            variant="filled"
-            sx={{ width: '100%' }}
+            variant="standard"
+            sx={(theme) => {
+              const isDark = theme.palette.mode === 'dark'
+              const accentColor =
+                theme.palette[notice.type]?.main ?? theme.palette.info.main
+              return {
+                width: '100%',
+                borderRadius: '12px',
+                bgcolor: isDark ? '#222836' : '#FFFFFF',
+                color: theme.palette.text.primary,
+                border: `1px solid ${alpha(accentColor, isDark ? 0.32 : 0.24)}`,
+                borderLeft: `3.5px solid ${accentColor}`,
+                boxShadow: 'var(--shadow-popover)',
+                alignItems: 'flex-start',
+                py: 1,
+                px: 1.5,
+                fontSize: '0.84rem',
+                lineHeight: 1.45,
+                '& .MuiAlert-icon': {
+                  color: accentColor,
+                  mr: 1.25,
+                  py: 0.25,
+                },
+                '& .MuiAlert-message': {
+                  py: 0.25,
+                  minWidth: 0,
+                  flex: 1,
+                  overflowWrap: 'anywhere',
+                },
+                '& .MuiAlert-action': {
+                  pt: 0,
+                  pl: 1,
+                  mr: -0.5,
+                },
+              }
+            }}
             onContextMenu={(event) => {
               event.preventDefault()
               event.stopPropagation()
@@ -356,6 +392,7 @@ export const NoticeManager: React.FC<NoticeManagerProps> = ({ position }) => {
                   size="small"
                   color="inherit"
                   onClick={() => handleClose(notice.id)}
+                  sx={{ opacity: 0.65, '&:hover': { opacity: 1 } }}
                 >
                   <CloseRounded fontSize="inherit" />
                 </IconButton>

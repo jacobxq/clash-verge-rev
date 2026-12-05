@@ -73,6 +73,7 @@ export const HotkeyViewer = forwardRef<DialogRef>((props, ref) => {
       })
 
       setHotkeyMap(map)
+      setEnableGlobalHotkey(verge?.enable_global_hotkey ?? true)
     },
     close: () => setOpen(false),
   }))
@@ -108,6 +109,8 @@ export const HotkeyViewer = forwardRef<DialogRef>((props, ref) => {
     <BaseDialog
       open={open}
       title={t('settings.modals.hotkey.title')}
+      presentation="drawer"
+      drawerWidth="default"
       contentSx={{ width: 450, maxHeight: 380 }}
       okBtn={t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}

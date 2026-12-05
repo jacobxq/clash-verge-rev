@@ -88,7 +88,7 @@ const memberKey = (
   return `${group.name}:${memberIndex}:${identity}`
 }
 
-const calculateColumns = (width: number, configCol: number): number => {
+export const calculateColumns = (width: number, configCol: number): number => {
   if (configCol > 0 && configCol < 6) return configCol
   if (width > 1920) return 5
   if (width > 1450) return 4
@@ -418,6 +418,8 @@ export const useRenderList = (
 
   return {
     renderList,
+    renderGroups,
+    headStates,
     onProxies: refreshProxy,
     onHeadState: setHeadState,
     currentColumns: col,

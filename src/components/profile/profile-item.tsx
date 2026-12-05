@@ -3,7 +3,10 @@ import {
   CheckBoxOutlineBlankRounded,
   CheckBoxRounded,
   DragIndicatorRounded,
+  MoreVertRounded,
   RefreshRounded,
+  TuneRounded,
+  UpdateRounded,
 } from '@mui/icons-material'
 import {
   Box,
@@ -47,6 +50,7 @@ import {
   useSetProfileLoading,
 } from '@/store/app-store-context'
 import type { TranslationKey } from '@/types/generated/i18n-keys'
+import { StatusPill } from '@/ui/workbench'
 import { debugLog } from '@/utils/debug'
 import { isValidUrl } from '@/utils/network'
 import { openExternalUrl } from '@/utils/open-external-url'
@@ -54,6 +58,7 @@ import parseTraffic from '@/utils/parse-traffic'
 
 import { EnhanceHint } from './enhance-hint'
 import { ProfileBox } from './profile-box'
+import type { ProfileItemAction } from './profile-inspector'
 import { ProxiesEditorViewer } from './proxies-editor-viewer'
 import { QrViewer } from './qr-viewer'
 const round = keyframes`
@@ -100,6 +105,12 @@ export interface ProfileItemProps {
   batchMode?: boolean
   isSelected?: boolean
   onSelectionChange?: (uid: string) => void
+  onInspect?: (uid: string) => void
+  inspected?: boolean
+  onRegisterActions?: (
+    uid: string,
+    handler: ((action: ProfileItemAction) => void) | null,
+  ) => void
   timerUpdateRevision: number
   completedUpdateRevision: number
 }
@@ -119,6 +130,9 @@ const ProfileItemBase = (props: ProfileItemProps) => {
     batchMode,
     isSelected,
     onSelectionChange,
+    onInspect,
+    inspected = false,
+    onRegisterActions,
     timerUpdateRevision,
     completedUpdateRevision,
   } = props
@@ -384,6 +398,65 @@ const ProfileItemBase = (props: ProfileItemProps) => {
     setAnchorEl(null)
     setScriptOpen(true)
   }
+
+  const handleInspectorAction = useEffectEvent((action: ProfileItemAction) => {
+    switch (action) {
+      case 'home':
+        onOpenHome()
+        break
+      case 'select':
+        onForceSelect()
+        break
+      case 'shareQr':
+        onShareQrCode()
+        break
+      case 'editInfo':
+        onEditInfo()
+        break
+      case 'editFile':
+        onEditFile()
+        break
+      case 'editRules':
+        onEditRules()
+        break
+      case 'editProxies':
+        onEditProxies()
+        break
+      case 'editGroups':
+        onEditGroups()
+        break
+      case 'extendConfig':
+        onEditMerge()
+        break
+      case 'extendScript':
+        onEditScript()
+        break
+      case 'openFile':
+        void onOpenFile()
+        break
+      case 'update':
+        void onUpdate(0)
+        break
+      case 'updateViaProxy':
+        void onUpdate(2)
+        break
+      case 'delete':
+        if (batchMode) {
+          onSelectionChange?.(id)
+        } else {
+          setConfirmOpen(true)
+        }
+        break
+    }
+  })
+
+  useEffect(() => {
+    if (!onRegisterActions) return
+    onRegisterActions(id, (action) => handleInspectorAction(action))
+    return () => {
+      onRegisterActions(id, null)
+    }
+  }, [id, onRegisterActions])
 
   const onForceSelect = () => {
     setAnchorEl(null)
@@ -687,83 +760,154 @@ const ProfileItemBase = (props: ProfileItemProps) => {
           </Box>
         )}
         <Box sx={{ position: 'relative' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'start' }}>
-            {batchMode && (
-              <IconButton
-                size="small"
-                sx={{ padding: '2px', marginRight: '4px', marginLeft: '-8px' }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (onSelectionChange) {
-                    onSelectionChange(id)
-                  }
-                }}
-              >
-                {isSelected ? (
-                  <CheckBoxRounded color="primary" />
-                ) : (
-                  <CheckBoxOutlineBlankRounded />
-                )}
-              </IconButton>
-            )}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 0.5,
+            }}
+          >
             <Box
-              ref={handleRef}
               sx={{
                 display: 'flex',
-                margin: 'auto 0',
-                ...(batchMode && { marginLeft: '-4px' }),
+                alignItems: 'center',
+                minWidth: 0,
+                flex: 1,
               }}
             >
-              <DragIndicatorRounded
-                sx={[
-                  { cursor: 'move', marginLeft: '-6px' },
-                  ({ palette: { text } }) => {
-                    return { color: text.primary }
-                  },
-                ]}
-              />
+              {batchMode && (
+                <IconButton
+                  size="small"
+                  sx={{
+                    padding: '2px',
+                    marginRight: '4px',
+                    marginLeft: '-8px',
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (onSelectionChange) {
+                      onSelectionChange(id)
+                    }
+                  }}
+                >
+                  {isSelected ? (
+                    <CheckBoxRounded color="primary" />
+                  ) : (
+                    <CheckBoxOutlineBlankRounded />
+                  )}
+                </IconButton>
+              )}
+              <Box
+                ref={handleRef}
+                sx={{
+                  display: 'flex',
+                  margin: 'auto 0',
+                  ...(batchMode && { marginLeft: '-4px' }),
+                }}
+              >
+                <DragIndicatorRounded
+                  sx={[
+                    { cursor: 'move', marginLeft: '-6px' },
+                    ({ palette: { text } }) => {
+                      return { color: text.secondary }
+                    },
+                  ]}
+                />
+              </Box>
+
+              {selected && (
+                <Box
+                  className="cv-live-dot"
+                  sx={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    bgcolor: 'primary.main',
+                    mr: 0.85,
+                    flexShrink: 0,
+                  }}
+                />
+              )}
+
+              <Typography
+                sx={{
+                  minWidth: 0,
+                  flex: 1,
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  lineHeight: '24px',
+                }}
+                variant="h6"
+                component="h2"
+                noWrap
+                title={name!}
+              >
+                {name}
+              </Typography>
             </Box>
 
-            <Typography
+            <Box
               sx={{
-                width: batchMode ? 'calc(100% - 56px)' : 'calc(100% - 36px)',
-                fontSize: '18px',
-                fontWeight: '600',
-                lineHeight: '26px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.25,
+                flexShrink: 0,
+                mr: -0.5,
               }}
-              variant="h6"
-              component="h2"
-              noWrap
-              title={name!}
             >
-              {name}
-            </Typography>
-          </Box>
+              {hasUrl && (
+                <IconButton
+                  title={t('shared.actions.refresh')}
+                  sx={{
+                    p: '4px',
+                    animation: loading ? `1s linear infinite ${round}` : 'none',
+                  }}
+                  size="small"
+                  color="inherit"
+                  disabled={loading}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (activating || loading) {
+                      return
+                    }
+                    onUpdate(1)
+                  }}
+                >
+                  <RefreshRounded sx={{ fontSize: 18 }} color="inherit" />
+                </IconButton>
+              )}
 
-          {hasUrl && (
-            <IconButton
-              title={t('shared.actions.refresh')}
-              sx={{
-                position: 'absolute',
-                p: '3px',
-                top: -1,
-                right: -5,
-                animation: loading ? `1s linear infinite ${round}` : 'none',
-              }}
-              size="small"
-              color="inherit"
-              disabled={loading}
-              onClick={(e) => {
-                e.stopPropagation()
-                if (activating || loading) {
-                  return
-                }
-                onUpdate(1)
-              }}
-            >
-              <RefreshRounded color="inherit" />
-            </IconButton>
-          )}
+              {onInspect && (
+                <IconButton
+                  size="small"
+                  color={inspected ? 'primary' : 'inherit'}
+                  sx={{ p: '4px' }}
+                  aria-label={t('profiles.components.menu.editInfo')}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onInspect(id)
+                  }}
+                >
+                  <TuneRounded sx={{ fontSize: 17 }} />
+                </IconButton>
+              )}
+
+              <IconButton
+                size="small"
+                color="inherit"
+                sx={{ p: '4px' }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  const rect = e.currentTarget.getBoundingClientRect()
+                  setPosition({ top: rect.bottom + 4, left: rect.left })
+                  setAnchorEl(e.currentTarget)
+                }}
+              >
+                <MoreVertRounded sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Box>
+          </Box>
         </Box>
         <Box sx={boxStyle}>
           {
@@ -794,48 +938,51 @@ const ProfileItemBase = (props: ProfileItemProps) => {
                     ml: 'auto',
                   }}
                 >
-                  <Typography
-                    noWrap
-                    component="span"
+                  <StatusPill
+                    size="xs"
+                    tone={showNextUpdate ? 'primary' : 'neutral'}
+                    icon={<UpdateRounded sx={{ fontSize: 12 }} />}
+                    label={
+                      showNextUpdate
+                        ? nextUpdateTime
+                        : updated! > 0
+                          ? dayjs(updated! * 1000).fromNow()
+                          : '-'
+                    }
                     title={
                       showNextUpdate
                         ? t('profiles.components.profileItem.tooltips.showLast')
                         : `${t('shared.labels.updateTime')}: ${parseExpire(updated!)}\n${t('profiles.components.profileItem.tooltips.showNext')}`
                     }
-                    sx={{
-                      fontSize: 14,
-                      textAlign: 'right',
-                      cursor: 'pointer',
-                      display: 'inline-block',
-                      borderBottom: '1px dashed transparent',
-                      transition: 'all 0.2s',
-                      '&:hover': {
-                        borderBottomColor: 'primary.main',
-                        color: 'primary.main',
-                      },
-                    }}
                     onClick={toggleUpdateTimeDisplay}
-                  >
-                    {showNextUpdate
-                      ? nextUpdateTime
-                      : updated! > 0
-                        ? dayjs(updated! * 1000).fromNow()
-                        : ''}
-                  </Typography>
+                  />
                 </Box>
               )}
             </>
           }
         </Box>
         {hasExtra ? (
-          <Box sx={{ ...boxStyle, fontSize: 14 }}>
+          <Box
+            sx={{
+              ...boxStyle,
+              fontSize: 13,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             <span title={t('shared.labels.usedTotal')}>
               {parseTraffic(upload + download)} / {parseTraffic(total)}
             </span>
             <span title={t('shared.labels.expireTime')}>{expire}</span>
           </Box>
         ) : (
-          <Box sx={{ ...boxStyle, fontSize: 12, justifyContent: 'flex-end' }}>
+          <Box
+            sx={{
+              ...boxStyle,
+              fontSize: 12,
+              justifyContent: 'flex-end',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
             <span title={t('shared.labels.updateTime')}>
               {parseExpire(updated!)}
             </span>
@@ -844,7 +991,15 @@ const ProfileItemBase = (props: ProfileItemProps) => {
         <LinearProgress
           variant="determinate"
           value={progress}
-          style={{ opacity: total > 0 ? 1 : 0 }}
+          color={
+            progress >= 90 ? 'error' : progress >= 75 ? 'warning' : 'primary'
+          }
+          sx={{
+            height: 6,
+            borderRadius: 9999,
+            mt: 0.75,
+            opacity: total > 0 ? 1 : 0,
+          }}
         />
       </ProfileBox>
 

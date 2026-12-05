@@ -1,19 +1,11 @@
 import {
-  DnsOutlined,
   HelpOutlineRounded,
-  HistoryEduOutlined,
-  RouterOutlined,
   SettingsOutlined,
   SpeedOutlined,
 } from '@mui/icons-material'
 import {
   Box,
-  Button,
   Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   FormControlLabel,
   FormGroup,
   Grid,
@@ -26,17 +18,18 @@ import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BasePage } from '@/components/base'
-import { ClashModeCard } from '@/components/home/clash-mode-card'
 import { CurrentProxyCard } from '@/components/home/current-proxy-card'
 import { EnhancedCard } from '@/components/home/enhanced-card'
 import { EnhancedTrafficStats } from '@/components/home/enhanced-traffic-stats'
 import { HomeProfileCard } from '@/components/home/home-profile-card'
-import { ProxyTunCard } from '@/components/home/proxy-tun-card'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
-import { entry_lightweight_mode } from '@/services/cmds'
-import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
+import {
+  SegmentedControl,
+  WorkbenchDrawer,
+  type SegmentedOption,
+} from '@/ui/workbench'
 import { openExternalUrl } from '@/utils/open-external-url'
 
 const preloadTestCard = () =>
@@ -75,8 +68,6 @@ export const preloadHomePageCards = () =>
 interface HomeCardsSettings {
   profile: boolean
   proxy: boolean
-  network: boolean
-  mode: boolean
   traffic: boolean
   info: boolean
   clashinfo: boolean
@@ -90,8 +81,6 @@ const DEFAULT_HOME_CARDS: HomeCardsSettings = {
   info: false,
   profile: true,
   proxy: true,
-  network: true,
-  mode: true,
   traffic: true,
   clashinfo: true,
   systeminfo: true,
@@ -105,13 +94,11 @@ const serializeCardFlags = (cards: HomeCardsSettings) =>
     .map((key) => `${key}:${cards[key] ? 1 : 0}`)
     .join('|')
 
-// 首页设置对话框组件接口
 interface HomeSettingsDialogProps {
   onClose: () => void
   homeCards: HomeCardsSettings
 }
 
-// 首页设置对话框组件
 const HomeSettingsDialog = ({
   onClose,
   homeCards,
@@ -121,7 +108,7 @@ const HomeSettingsDialog = ({
   const { patchVerge } = useVerge()
 
   const handleToggle = (key: string) => {
-    setCards((prev: HomeCardsSettings) => ({
+    setCards((prev) => ({
       ...prev,
       [key]: !prev[key],
     }))
@@ -133,100 +120,136 @@ const HomeSettingsDialog = ({
   }
 
   return (
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>{t('home.page.settings.title')}</DialogTitle>
-      <DialogContent>
-        <FormGroup>
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.profile || false}
-                onChange={() => handleToggle('profile')}
-              />
-            }
-            label={t('home.page.settings.cards.profile')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.proxy || false}
-                onChange={() => handleToggle('proxy')}
-              />
-            }
-            label={t('home.page.settings.cards.currentProxy')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.network || false}
-                onChange={() => handleToggle('network')}
-              />
-            }
-            label={t('home.page.settings.cards.network')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.mode || false}
-                onChange={() => handleToggle('mode')}
-              />
-            }
-            label={t('home.page.settings.cards.proxyMode')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.traffic || false}
-                onChange={() => handleToggle('traffic')}
-              />
-            }
-            label={t('home.page.settings.cards.traffic')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.test || false}
-                onChange={() => handleToggle('test')}
-              />
-            }
-            label={t('home.page.settings.cards.tests')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.ip || false}
-                onChange={() => handleToggle('ip')}
-              />
-            }
-            label={t('home.page.settings.cards.ip')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.clashinfo || false}
-                onChange={() => handleToggle('clashinfo')}
-              />
-            }
-            label={t('home.page.settings.cards.clashInfo')}
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={cards.systeminfo || false}
-                onChange={() => handleToggle('systeminfo')}
-              />
-            }
-            label={t('home.page.settings.cards.systemInfo')}
-          />
-        </FormGroup>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('shared.actions.cancel')}</Button>
-        <Button onClick={handleSave} color="primary">
-          {t('shared.actions.save')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <WorkbenchDrawer
+      open
+      mode="overlay"
+      width="narrow"
+      title={t('home.page.settings.title')}
+      okBtn={t('shared.actions.save')}
+      cancelBtn={t('shared.actions.cancel')}
+      onOk={() => void handleSave()}
+      onCancel={onClose}
+      onClose={onClose}
+    >
+      <FormGroup>
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={cards.profile || false}
+              onChange={() => handleToggle('profile')}
+            />
+          }
+          label={t('home.page.settings.cards.profile')}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={cards.proxy || false}
+              onChange={() => handleToggle('proxy')}
+            />
+          }
+          label={t('home.page.settings.cards.currentProxy')}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={cards.traffic || false}
+              onChange={() => handleToggle('traffic')}
+            />
+          }
+          label={t('home.page.settings.cards.traffic')}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={cards.test || false}
+              onChange={() => handleToggle('test')}
+            />
+          }
+          label={t('home.page.settings.cards.tests')}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={cards.ip || false}
+              onChange={() => handleToggle('ip')}
+            />
+          }
+          label={t('home.page.settings.cards.ip')}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={cards.clashinfo || false}
+              onChange={() => handleToggle('clashinfo')}
+            />
+          }
+          label={t('home.page.settings.cards.clashInfo')}
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={cards.systeminfo || false}
+              onChange={() => handleToggle('systeminfo')}
+            />
+          }
+          label={t('home.page.settings.cards.systemInfo')}
+        />
+      </FormGroup>
+    </WorkbenchDrawer>
+  )
+}
+
+const DiagnosticsDeck = ({
+  showClash,
+  showSystem,
+}: {
+  showClash: boolean
+  showSystem: boolean
+}) => {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<'clash' | 'system'>('clash')
+
+  const tabOptions: SegmentedOption<'clash' | 'system'>[] = useMemo(
+    () => [
+      { value: 'clash', label: t('home.page.settings.cards.clashInfo') },
+      { value: 'system', label: t('home.page.settings.cards.systemInfo') },
+    ],
+    [t],
+  )
+
+  if (showClash && !showSystem) {
+    return (
+      <Suspense fallback={<Skeleton variant="rectangular" height={200} />}>
+        <LazyClashInfoCard />
+      </Suspense>
+    )
+  }
+
+  if (!showClash && showSystem) {
+    return (
+      <Suspense fallback={<Skeleton variant="rectangular" height={200} />}>
+        <LazySystemInfoCard />
+      </Suspense>
+    )
+  }
+
+  return (
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ mb: 1, alignSelf: 'flex-start' }}>
+        <SegmentedControl
+          size="xs"
+          options={tabOptions}
+          value={tab}
+          onChange={setTab}
+        />
+      </Box>
+      <Box sx={{ flex: 1 }}>
+        <Suspense fallback={<Skeleton variant="rectangular" height={200} />}>
+          {tab === 'clash' ? <LazyClashInfoCard /> : <LazySystemInfoCard />}
+        </Suspense>
+      </Box>
+    </Box>
   )
 }
 
@@ -235,131 +258,125 @@ const HomePage = () => {
   const { verge } = useVerge()
   const { current, mutateProfiles } = useProfiles()
 
-  // 设置弹窗的状态
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // 卡片显示状态
   const homeCards =
     (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
 
-  // 文档链接函数
   const toGithubDoc = useLockFn(() =>
     openExternalUrl('https://clash-verge-rev.github.io/index.html').catch(
       showNotice.error,
     ),
   )
 
-  // 新增：打开设置弹窗
   const openSettings = useCallback(() => {
     setSettingsOpen(true)
   }, [])
 
-  const renderCard = useCallback(
-    (cardKey: string, component: React.ReactNode, size: number = 6) => {
-      if (!homeCards[cardKey]) return null
+  const showClashDiag = Boolean(homeCards.clashinfo)
+  const showSystemDiag = Boolean(homeCards.systeminfo)
+  const showDiag = showClashDiag || showSystemDiag
 
-      return (
-        <Grid size={size} key={cardKey}>
-          {component}
-        </Grid>
-      )
-    },
-    [homeCards],
-  )
+  const zone3Count =
+    (homeCards.test ? 1 : 0) + (homeCards.ip ? 1 : 0) + (showDiag ? 1 : 0)
+  const zone3MdSize = zone3Count > 0 ? Math.floor(12 / zone3Count) : 4
 
-  const criticalCards = useMemo(
-    () => [
-      renderCard(
-        'profile',
-        <HomeProfileCard current={current} onProfileUpdated={mutateProfiles} />,
-      ),
-      renderCard('proxy', <CurrentProxyCard />),
-      renderCard('network', <NetworkSettingsCard />),
-      renderCard('mode', <ClashModeEnhancedCard />),
+  const bentoContent = useMemo(
+    () => (
+      <Grid container spacing={1.5} columns={12}>
+        {/* Zone 1: Traffic Telemetry (7) + Current Proxy (5) */}
+        {homeCards.traffic && (
+          <Grid size={{ xs: 12, md: homeCards.proxy ? 7 : 12 }}>
+            <EnhancedCard
+              title={t('home.page.cards.trafficStats')}
+              icon={<SpeedOutlined />}
+              iconColor="secondary"
+            >
+              <EnhancedTrafficStats />
+            </EnhancedCard>
+          </Grid>
+        )}
+        {homeCards.proxy && (
+          <Grid size={{ xs: 12, md: homeCards.traffic ? 5 : 12 }}>
+            <CurrentProxyCard />
+          </Grid>
+        )}
+
+        {/* Zone 2: Current Subscription */}
+        {homeCards.profile && (
+          <Grid size={12}>
+            <HomeProfileCard
+              current={current}
+              onProfileUpdated={mutateProfiles}
+            />
+          </Grid>
+        )}
+
+        {/* Zone 3: Probe & Diagnostics Deck */}
+        {homeCards.ip && (
+          <Grid size={{ xs: 12, md: zone3MdSize }}>
+            <Suspense
+              fallback={<Skeleton variant="rectangular" height={200} />}
+            >
+              <LazyIpInfoCard />
+            </Suspense>
+          </Grid>
+        )}
+        {homeCards.test && (
+          <Grid size={{ xs: 12, md: zone3MdSize }}>
+            <Suspense
+              fallback={<Skeleton variant="rectangular" height={200} />}
+            >
+              <LazyTestCard />
+            </Suspense>
+          </Grid>
+        )}
+        {showDiag && (
+          <Grid size={{ xs: 12, md: zone3MdSize }}>
+            <DiagnosticsDeck
+              showClash={showClashDiag}
+              showSystem={showSystemDiag}
+            />
+          </Grid>
+        )}
+      </Grid>
+    ),
+    [
+      current,
+      homeCards.ip,
+      homeCards.profile,
+      homeCards.proxy,
+      homeCards.test,
+      homeCards.traffic,
+      mutateProfiles,
+      showClashDiag,
+      showDiag,
+      showSystemDiag,
+      t,
+      zone3MdSize,
     ],
-    [current, mutateProfiles, renderCard],
   )
 
-  const nonCriticalCards = useMemo(
-    () => [
-      renderCard(
-        'traffic',
-        <EnhancedCard
-          title={t('home.page.cards.trafficStats')}
-          icon={<SpeedOutlined />}
-          iconColor="secondary"
-        >
-          <EnhancedTrafficStats />
-        </EnhancedCard>,
-        12,
-      ),
-      renderCard(
-        'test',
-        <Suspense fallback={<Skeleton variant="rectangular" height={200} />}>
-          <LazyTestCard />
-        </Suspense>,
-      ),
-      renderCard(
-        'ip',
-        <Suspense fallback={<Skeleton variant="rectangular" height={200} />}>
-          <LazyIpInfoCard />
-        </Suspense>,
-      ),
-      renderCard(
-        'clashinfo',
-        <Suspense fallback={<Skeleton variant="rectangular" height={200} />}>
-          <LazyClashInfoCard />
-        </Suspense>,
-      ),
-      renderCard(
-        'systeminfo',
-        <Suspense fallback={<Skeleton variant="rectangular" height={200} />}>
-          <LazySystemInfoCard />
-        </Suspense>,
-      ),
-    ],
-    [t, renderCard],
-  )
   return (
     <BasePage
       title={t('home.page.title')}
-      contentStyle={{ padding: 2 }}
       header={
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Tooltip title={t('home.page.tooltips.lightweightMode')} arrow>
-            <IconButton
-              onClick={async () =>
-                await mutate(() => entry_lightweight_mode(), {
-                  id: 'entry-lightweight-mode',
-                  errorNotice: false,
-                })
-              }
-              size="small"
-              color="inherit"
-            >
-              <HistoryEduOutlined />
-            </IconButton>
-          </Tooltip>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <Tooltip title={t('home.page.tooltips.manual')} arrow>
             <IconButton onClick={toGithubDoc} size="small" color="inherit">
-              <HelpOutlineRounded />
+              <HelpOutlineRounded fontSize="small" />
             </IconButton>
           </Tooltip>
           <Tooltip title={t('home.page.tooltips.settings')} arrow>
             <IconButton onClick={openSettings} size="small" color="inherit">
-              <SettingsOutlined />
+              <SettingsOutlined fontSize="small" />
             </IconButton>
           </Tooltip>
         </Box>
       }
     >
-      <Grid container spacing={1.5} columns={{ xs: 6, sm: 6, md: 12 }}>
-        {criticalCards}
+      {bentoContent}
 
-        {nonCriticalCards}
-      </Grid>
-
-      {/* 首页设置弹窗 */}
       {settingsOpen && (
         <HomeSettingsDialog
           key={serializeCardFlags(homeCards)}
@@ -368,36 +385,6 @@ const HomePage = () => {
         />
       )}
     </BasePage>
-  )
-}
-
-// 增强版网络设置卡片组件
-const NetworkSettingsCard = () => {
-  const { t } = useTranslation()
-  return (
-    <EnhancedCard
-      title={t('home.page.cards.networkSettings')}
-      icon={<DnsOutlined />}
-      iconColor="primary"
-      action={null}
-    >
-      <ProxyTunCard />
-    </EnhancedCard>
-  )
-}
-
-// 增强版 Clash 模式卡片组件
-const ClashModeEnhancedCard = () => {
-  const { t } = useTranslation()
-  return (
-    <EnhancedCard
-      title={t('home.page.cards.proxyMode')}
-      icon={<RouterOutlined />}
-      iconColor="info"
-      action={null}
-    >
-      <ClashModeCard />
-    </EnhancedCard>
   )
 }
 

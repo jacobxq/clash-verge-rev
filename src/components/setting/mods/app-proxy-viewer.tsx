@@ -3,6 +3,8 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
+  Divider,
   IconButton,
   List,
   ListItem,
@@ -18,12 +20,21 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BaseDialog, DialogRef, Switch } from '@/components/base'
+import { ProcessCatalogSection } from '@/components/shared/process-catalog-section'
 import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
-import { enhanceProfiles, getInstalledApps } from '@/services/cmds'
-import { mutate } from '@/services/mutate'
+import type { ProcessEntry } from '@/services/bindings'
+import {
+  getDefaultProxyDomains,
+  getInstalledApps,
+  getProcessCatalog,
+} from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
+import {
+  parseDirectEntriesInput,
+  parseProxyDomainsInput,
+} from '@/utils/proxy-domain'
 
 import { useSettingDialog } from '../settings-search-context'
 
@@ -48,8 +59,14 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
 
   const [open, setOpen] = useState(false)
   const [installed, setInstalled] = useState<InstalledApp[]>([])
+  const [catalog, setCatalog] = useState<ProcessEntry[]>([])
   const [apps, setApps] = useState<DraftApp[]>([])
-  const [enabled, setEnabled] = useState(false)
+  const [processes, setProcesses] = useState<string[]>([])
+  const [direct, setDirect] = useState<string[]>([])
+  const [directInput, setDirectInput] = useState('')
+  const [domains, setDomains] = useState<string[]>([])
+  const [domainInput, setDomainInput] = useState('')
+  const [domainQuery, setDomainQuery] = useState('')
   const [query, setQuery] = useState('')
   const [manual, setManual] = useState('')
   const [saving, setSaving] = useState(false)
@@ -65,13 +82,25 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
           enabled: app.enabled ?? true,
         })),
       )
-      setEnabled(verge?.enable_app_proxy ?? false)
+      setDomains(verge?.app_proxy_domains ?? [])
+      setProcesses(verge?.app_proxy_processes ?? [])
+      setDirect(verge?.app_proxy_direct ?? [])
+      setDirectInput('')
+      setDomainInput('')
+      setDomainQuery('')
       setQuery('')
       setManual('')
       setOpen(true)
       if (installed.length === 0) {
         void getInstalledApps()
           .then(setInstalled)
+          .catch(() => {
+            showNotice.error('settings.modals.appProxy.messages.loadFailed')
+          })
+      }
+      if (catalog.length === 0) {
+        void getProcessCatalog()
+          .then(setCatalog)
           .catch(() => {
             showNotice.error('settings.modals.appProxy.messages.loadFailed')
           })
@@ -85,9 +114,10 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
     return installed
       .filter(
         (app) =>
-          !apps.some(
-            (selected) =>
-              selected.process.toLowerCase() === app.process.toLowerCase(),
+          !apps.some((selected) =>
+            app.path && selected.path
+              ? selected.path === app.path
+              : selected.process.toLowerCase() === app.process.toLowerCase(),
           ),
       )
       .filter(
@@ -106,8 +136,10 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
       return
     }
     if (
-      apps.some(
-        (app) => app.process.toLowerCase() === trimmedProcess.toLowerCase(),
+      apps.some((app) =>
+        path && app.path
+          ? app.path === path
+          : app.process.toLowerCase() === trimmedProcess.toLowerCase(),
       )
     ) {
       showNotice.error('settings.modals.appProxy.messages.duplicate')
@@ -127,8 +159,56 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
     setManual('')
   }
 
+  const filteredDomains = useMemo(() => {
+    const keyword = domainQuery.trim().toLowerCase()
+    return keyword
+      ? domains.filter((domain) => domain.toLowerCase().includes(keyword))
+      : domains
+  }, [domains, domainQuery])
+
+  const addDomain = () => {
+    const { valid, invalid } = parseProxyDomainsInput(domainInput)
+    if (valid.length === 0 || invalid.length > 0) {
+      showNotice.error('settings.modals.appProxy.messages.invalidDomain')
+      return
+    }
+    const added = valid.filter((domain) => !domains.includes(domain))
+    if (added.length === 0) {
+      showNotice.error('settings.modals.appProxy.messages.duplicateDomain')
+      return
+    }
+    setDomains((current) => [...added, ...current])
+    setDomainInput('')
+  }
+
+  const resetDefaultDomains = useLockFn(async () => {
+    try {
+      const defaults = await getDefaultProxyDomains()
+      setDomains(defaults)
+      setDomainQuery('')
+      showNotice.success('rules.page.messages.resetDone')
+    } catch (err) {
+      showNotice.error(err)
+    }
+  })
+
+  const addDirect = () => {
+    const added = parseDirectEntriesInput(directInput)
+    if (added.length === 0) {
+      showNotice.error('settings.modals.appProxy.direct.invalid')
+      return
+    }
+    setDirect((current) => [
+      ...added,
+      ...current.filter((item) => !added.includes(item)),
+    ])
+    setDirectInput('')
+  }
+
   const proxySettings = (): Partial<IVergeConfig> => ({
-    enable_app_proxy: enabled,
+    app_proxy_domains: domains,
+    app_proxy_processes: processes,
+    app_proxy_direct: direct,
     app_proxy_apps: apps.map((app) => ({
       uid: app.uid,
       name: app.name,
@@ -137,6 +217,14 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
       enabled: app.enabled,
     })),
   })
+
+  const toggleProcess = (process: string, checked: boolean) => {
+    setProcesses((current) =>
+      checked
+        ? [...current, process]
+        : current.filter((item) => item !== process),
+    )
+  }
 
   const enableWithService = (settings: Partial<IVergeConfig>) => {
     if (!isTunModeAvailable) {
@@ -163,12 +251,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
   const onSave = useLockFn(async () => {
     setSaving(true)
     try {
-      const settings = proxySettings()
-      await patchVerge(settings)
-      await mutate(() => enhanceProfiles(), {
-        id: 'enhance-profiles',
-        errorNotice: false,
-      })
+      await patchVerge(proxySettings())
       setOpen(false)
       showNotice.success('settings.modals.appProxy.messages.applied')
     } catch (err) {
@@ -182,7 +265,9 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
     <BaseDialog
       open={open}
       title={t('settings.modals.appProxy.title')}
-      contentSx={{ width: 520 }}
+      presentation="drawer"
+      drawerWidth="wide"
+      contentSx={{ width: 540 }}
       okBtn={t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}
       loading={saving}
@@ -196,16 +281,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
           {t('settings.modals.appProxy.description')}
         </Typography>
 
-        <ListItem sx={{ padding: '2px 0' }}>
-          <ListItemText primary={t('settings.modals.appProxy.fields.enable')} />
-          <Switch
-            edge="end"
-            checked={enabled}
-            onChange={(_, checked) => setEnabled(checked)}
-          />
-        </ListItem>
-
-        {enabled && !verge?.enable_tun_mode && (
+        {!verge?.enable_tun_mode && (
           <Alert
             severity="info"
             action={
@@ -222,6 +298,8 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
           </Alert>
         )}
 
+        <Divider />
+
         <Typography variant="subtitle2">
           {t('settings.modals.appProxy.fields.added')}
         </Typography>
@@ -231,7 +309,7 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
             {t('settings.modals.appProxy.messages.empty')}
           </Typography>
         ) : (
-          <List dense sx={{ maxHeight: 180, overflowY: 'auto' }}>
+          <List dense sx={{ maxHeight: 160, overflowY: 'auto' }}>
             {apps.map((app) => (
               <ListItem
                 key={app.uid}
@@ -273,23 +351,27 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
           </List>
         )}
 
-        <TextField
-          size="small"
-          value={query}
-          placeholder={t('settings.modals.appProxy.fields.search')}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {query.trim() !== '' && (
-          <List dense sx={{ maxHeight: 180, overflowY: 'auto' }}>
-            {candidates.map((app) => (
-              <ListItemButton
-                key={app.path}
-                onClick={() => addApp(app.name, app.process, app.path)}
-              >
-                <ListItemText primary={app.name} secondary={app.process} />
-              </ListItemButton>
-            ))}
-          </List>
+        {installed.length > 0 && (
+          <>
+            <TextField
+              size="small"
+              value={query}
+              placeholder={t('settings.modals.appProxy.fields.search')}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query.trim() !== '' && candidates.length > 0 && (
+              <List dense sx={{ maxHeight: 160, overflowY: 'auto' }}>
+                {candidates.map((app) => (
+                  <ListItemButton
+                    key={app.path}
+                    onClick={() => addApp(app.name, app.process, app.path)}
+                  >
+                    <ListItemText primary={app.name} secondary={app.process} />
+                  </ListItemButton>
+                ))}
+              </List>
+            )}
+          </>
         )}
 
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -307,6 +389,139 @@ export function AppProxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
             {t('settings.modals.appProxy.actions.add')}
           </Button>
         </Box>
+
+        <Divider />
+
+        <ProcessCatalogSection
+          catalog={catalog}
+          selected={processes}
+          onToggle={toggleProcess}
+        />
+
+        <Divider />
+
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Typography variant="subtitle2">
+            {t('settings.modals.appProxy.fields.domains')} ({domains.length})
+          </Typography>
+          <Button size="small" onClick={resetDefaultDomains}>
+            {t('rules.page.actions.resetDefaults')}
+          </Button>
+        </Box>
+
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          <TextField
+            fullWidth
+            size="small"
+            value={domainInput}
+            placeholder={t('settings.modals.appProxy.fields.domainPlaceholder')}
+            onChange={(event) => setDomainInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') addDomain()
+            }}
+          />
+          <Button variant="outlined" onClick={addDomain}>
+            {t('settings.modals.appProxy.actions.add')}
+          </Button>
+        </Box>
+
+        {domains.length > 0 && (
+          <TextField
+            size="small"
+            value={domainQuery}
+            placeholder={t('rules.page.fields.searchDomains')}
+            onChange={(event) => setDomainQuery(event.target.value)}
+          />
+        )}
+
+        {filteredDomains.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">
+            {t('settings.modals.appProxy.messages.emptyDomains')}
+          </Typography>
+        ) : (
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 0.75,
+              maxHeight: 160,
+              overflowY: 'auto',
+            }}
+          >
+            {filteredDomains.map((domain) => (
+              <Chip
+                key={domain}
+                size="small"
+                label={domain}
+                onDelete={() =>
+                  setDomains((current) =>
+                    current.filter((item) => item !== domain),
+                  )
+                }
+              />
+            ))}
+          </Box>
+        )}
+
+        <Divider />
+
+        <Typography variant="subtitle2">
+          {t('settings.modals.appProxy.direct.title')} ({direct.length})
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {t('settings.modals.appProxy.direct.hint')}
+        </Typography>
+
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          <TextField
+            fullWidth
+            size="small"
+            value={directInput}
+            placeholder={t('settings.modals.appProxy.direct.placeholder')}
+            onChange={(event) => setDirectInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') addDirect()
+            }}
+          />
+          <Button variant="outlined" onClick={addDirect}>
+            {t('settings.modals.appProxy.actions.add')}
+          </Button>
+        </Box>
+
+        {direct.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">
+            {t('settings.modals.appProxy.direct.empty')}
+          </Typography>
+        ) : (
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 0.75,
+              maxHeight: 160,
+              overflowY: 'auto',
+            }}
+          >
+            {direct.map((entry) => (
+              <Chip
+                key={entry}
+                size="small"
+                label={entry}
+                onDelete={() =>
+                  setDirect((current) =>
+                    current.filter((item) => item !== entry),
+                  )
+                }
+              />
+            ))}
+          </Box>
+        )}
       </Box>
     </BaseDialog>
   )

@@ -25,7 +25,7 @@ const unavailableSx = {
   alignItems: 'center',
   justifyContent: 'center',
   bgcolor: 'error.light',
-  borderRadius: 1,
+  borderRadius: '10px',
   color: 'error.contrastText',
 }
 
@@ -34,7 +34,7 @@ const TrafficUnavailableFallback = () => {
 
   return (
     <Box sx={unavailableSx}>
-      <ErrorOutlineRounded sx={{ mr: 1, fontSize: 20 }} />
+      <ErrorOutlineRounded sx={{ mr: 1, fontSize: 18 }} />
       <Typography variant="caption">
         {t('shared.feedback.errors.trafficUnavailable')}
       </Typography>
@@ -49,6 +49,7 @@ const boxStyle: Pick<BoxProps, 'sx'> = {
     display: 'flex',
     alignItems: 'center',
     whiteSpace: 'nowrap',
+    lineHeight: 1.35,
   },
 }
 const memoryBoxStyle: Pick<BoxProps, 'sx'> = {
@@ -58,20 +59,29 @@ const memoryBoxStyle: Pick<BoxProps, 'sx'> = {
   },
 }
 const iconStyle: Pick<SvgIconProps, 'sx'> = {
-  sx: { mr: '8px', fontSize: 16 },
+  sx: { mr: 0.75, fontSize: 15, flexShrink: 0 },
 }
 const valStyle: Pick<TypographyProps, 'component' | 'sx'> = {
   component: 'span',
-  sx: { flex: '1 1 56px', userSelect: 'none', textAlign: 'center' },
+  sx: {
+    flex: '1 1 56px',
+    userSelect: 'none',
+    textAlign: 'right',
+    fontSize: '0.82rem',
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
+  },
 }
 const unitStyle: Pick<TypographyProps, 'component' | 'color' | 'sx'> = {
   component: 'span',
-  color: 'grey.500',
+  color: 'text.secondary',
   sx: {
-    flex: '0 1 27px',
+    flex: '0 0 36px',
     userSelect: 'none',
-    fontSize: '12px',
+    fontSize: '0.7rem',
+    fontVariantNumeric: 'tabular-nums',
     textAlign: 'right',
+    ml: 0.5,
   },
 }
 
@@ -114,17 +124,34 @@ export const LayoutTraffic = () => {
         console.error('[LayoutTraffic]', error, errorInfo)
       }
     >
-      <Box sx={{ position: 'relative' }}>
+      <Box
+        sx={{
+          position: 'relative',
+          borderRadius: '10px',
+          bgcolor: 'background.paper',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-card)',
+          p: 1.25,
+        }}
+      >
         {trafficGraph && pageVisible && (
-          <div
-            style={{ width: '100%', height: 60, marginBottom: 6 }}
-            onClick={trafficRef.current?.toggleStyle}
+          <Box
+            sx={{
+              width: '100%',
+              height: 52,
+              mb: 1,
+              borderRadius: '6px',
+              bgcolor: 'var(--surface-subtle)',
+              overflow: 'hidden',
+              cursor: 'pointer',
+            }}
+            onClick={() => trafficRef.current?.toggleStyle()}
           >
             <TrafficGraph ref={trafficRef} />
-          </div>
+          </Box>
         )}
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Box
             title={`${t('home.components.traffic.metrics.uploadSpeed')}`}
             {...boxStyle}
@@ -157,10 +184,12 @@ export const LayoutTraffic = () => {
             <Box
               title={`${t('home.components.traffic.metrics.memoryUsage')} `}
               {...memoryBoxStyle}
-              color={'disabled'}
+              color="text.secondary"
             >
               <MemoryRounded {...iconStyle} />
-              <Typography {...valStyle}>{inuse}</Typography>
+              <Typography {...valStyle} color="text.primary">
+                {inuse}
+              </Typography>
               <Typography {...unitStyle}>{inuseUnit}</Typography>
             </Box>
           )}

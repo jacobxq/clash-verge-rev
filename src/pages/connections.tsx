@@ -1,4 +1,6 @@
 import {
+  ArrowDownwardRounded,
+  ArrowUpwardRounded,
   DeleteForeverRounded,
   TableChartRounded,
   TableRowsRounded,
@@ -7,17 +9,15 @@ import {
 import {
   Box,
   Button,
-  ButtonGroup,
-  Fab,
   IconButton,
   MenuItem,
   Tooltip,
-  Zoom,
+  Typography,
 } from '@mui/material'
 import { useLockFn } from 'ahooks'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { closeAllConnections } from 'tauri-plugin-mihomo-api'
+import { closeAllConnections, closeConnection } from 'tauri-plugin-mihomo-api'
 
 import {
   BaseEmpty,
@@ -26,10 +26,7 @@ import {
   BaseStyledSelect,
   VirtualList,
 } from '@/components/base'
-import {
-  ConnectionDetail,
-  ConnectionDetailRef,
-} from '@/components/connection/connection-detail'
+import { ConnectionInspectorPanel } from '@/components/connection/connection-detail'
 import { ConnectionRowItem } from '@/components/connection/connection-row-item'
 import {
   getConnectionStartTime,
@@ -43,6 +40,11 @@ import { usePageSearch } from '@/hooks/use-page-search'
 import { useTrafficData } from '@/hooks/use-traffic-data'
 import { useVisibility } from '@/hooks/use-visibility'
 import { mutate } from '@/services/mutate'
+import {
+  SegmentedControl,
+  SplitWorkbench,
+  type SegmentedOption,
+} from '@/ui/workbench'
 import parseTraffic from '@/utils/parse-traffic'
 
 type OrderFunc = (list: IConnectionsItem[]) => IConnectionsItem[]
@@ -149,31 +151,51 @@ const ConnectionsPage = () => {
     isTableLayout ? EMPTY_CONNECTIONS : filterConn,
   )
 
-  const detailRef = useRef<ConnectionDetailRef>(null!)
+  const [inspected, setInspected] = useState<{
+    connection: IConnectionsItem
+    closed: boolean
+    preferredKind: ConnectionRuleKind
+  } | null>(null)
+  const [inspectorTab, setInspectorTab] = useState<'detail' | 'rule'>('detail')
+  const [ruleSaving, setRuleSaving] = useState(false)
+
+  const liveInspectedConnection = useMemo(() => {
+    if (!inspected) return null
+    return (
+      selectedConnections.find((item) => item.id === inspected.connection.id) ??
+      inspected.connection
+    )
+  }, [inspected, selectedConnections])
 
   const selectConnectionsType = useCallback(
     (type: 'active' | 'closed') => {
-      if (type === connectionsType) return
-      detailRef.current?.close()
+      if (type === connectionsType || ruleSaving) return
+      setInspected(null)
+      setInspectorTab('detail')
       setIsColumnManagerOpen(false)
       setConnectionsType(type)
     },
-    [connectionsType],
+    [connectionsType, ruleSaving],
   )
 
   const showDetailById = useCallback(
     (id: string, preferredKind: ConnectionRuleKind = 'domain') => {
       const connection = filterConn.find((item) => item.id === id)
-      if (connection) {
-        detailRef.current?.open(
-          connection,
-          connectionsType === 'closed',
-          preferredKind,
-        )
-      }
+      if (!connection) return
+      if (ruleSaving) return
+      setInspected({
+        connection,
+        closed: connectionsType === 'closed',
+        preferredKind,
+      })
+      setInspectorTab('detail')
     },
-    [connectionsType, filterConn],
+    [connectionsType, filterConn, ruleSaving],
   )
+
+  const onCloseSingleConnection = useLockFn(async (id: string) => {
+    await closeConnection(id)
+  })
 
   const onCloseAll = useLockFn(() =>
     mutate(() => closeAllConnections(), {
@@ -183,6 +205,50 @@ const ConnectionsPage = () => {
   )
 
   const hasTableData = filterConn.length > 0
+  const closedCount = connections?.closedConnections.length ?? 0
+
+  const layoutOptions = useMemo<SegmentedOption<'list' | 'table'>[]>(
+    () => [
+      {
+        value: 'list',
+        label: '',
+        icon: <TableRowsRounded sx={{ fontSize: 16 }} />,
+        title: t('shared.actions.listView'),
+      },
+      {
+        value: 'table',
+        label: '',
+        icon: <TableChartRounded sx={{ fontSize: 16 }} />,
+        title: t('shared.actions.tableView'),
+      },
+    ],
+    [t],
+  )
+
+  const statusOptions = useMemo<SegmentedOption<'active' | 'closed'>[]>(
+    () => [
+      {
+        value: 'active',
+        label: t('connections.components.actions.active'),
+        count: connections?.activeConnections.length ?? 0,
+      },
+      {
+        value: 'closed',
+        label: t('connections.components.actions.closed'),
+        count: closedCount,
+      },
+    ],
+    [closedCount, connections?.activeConnections.length, t],
+  )
+
+  const protocolOptions = useMemo<SegmentedOption<NetworkFilter>[]>(
+    () => [
+      { value: 'all', label: 'All' },
+      { value: 'tcp', label: 'TCP' },
+      { value: 'udp', label: 'UDP' },
+    ],
+    [],
+  )
 
   return (
     <BasePage
@@ -201,32 +267,60 @@ const ConnectionsPage = () => {
         minHeight: 0,
       }}
       header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Box sx={{ mx: 1 }}>
-            {t('shared.labels.downloaded')}:{' '}
-            {parseTraffic(traffic?.downTotal || 0)}
-          </Box>
-          <Box sx={{ mx: 1 }}>
-            {t('shared.labels.uploaded')}: {parseTraffic(traffic?.upTotal || 0)}
-          </Box>
-          <IconButton
-            color="inherit"
-            size="small"
-            onClick={() =>
-              setSetting((o) =>
-                o?.layout !== 'table'
-                  ? { ...o, layout: 'table' }
-                  : { ...o, layout: 'list' },
-              )
-            }
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.25,
+              px: 1.25,
+              py: 0.5,
+              borderRadius: '9px',
+              bgcolor: 'background.paper',
+              border: '1px solid var(--border-subtle)',
+              fontVariantNumeric: 'tabular-nums',
+            }}
           >
-            {isTableLayout ? (
-              <TableRowsRounded titleAccess={t('shared.actions.listView')} />
-            ) : (
-              <TableChartRounded titleAccess={t('shared.actions.tableView')} />
-            )}
-          </IconButton>
-          <Button size="small" variant="contained" onClick={onCloseAll}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}>
+              <ArrowDownwardRounded
+                sx={{ fontSize: 14, color: 'primary.main' }}
+              />
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                {parseTraffic(traffic?.downTotal || 0).join(' ')}
+              </Typography>
+            </Box>
+            <Box
+              sx={{
+                width: '1px',
+                height: 12,
+                bgcolor: 'var(--border-default)',
+              }}
+            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}>
+              <ArrowUpwardRounded
+                sx={{ fontSize: 14, color: 'secondary.main' }}
+              />
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                {parseTraffic(traffic?.upTotal || 0).join(' ')}
+              </Typography>
+            </Box>
+          </Box>
+
+          <SegmentedControl
+            size="xs"
+            value={isTableLayout ? 'table' : 'list'}
+            onChange={(layout) => setSetting((o) => ({ ...o, layout }))}
+            options={layoutOptions}
+            ariaLabel={t('connections.page.title')}
+          />
+
+          <Button
+            size="small"
+            variant="contained"
+            color="error"
+            onClick={() => void onCloseAll()}
+            sx={{ borderRadius: '8px' }}
+          >
             <span style={{ whiteSpace: 'nowrap' }}>
               {t('shared.actions.closeAll')}
             </span>
@@ -236,70 +330,58 @@ const ConnectionsPage = () => {
     >
       <Box
         sx={{
-          pt: 1,
-          mb: 0.5,
-          mx: '10px',
-          minHeight: '36px',
+          mx: 2,
+          mt: 1.5,
+          mb: 1.25,
+          p: 1,
+          borderRadius: '12px',
+          bgcolor: 'background.paper',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-card)',
           display: 'flex',
           alignItems: 'center',
           gap: 1,
+          flexWrap: 'wrap',
           userSelect: 'text',
-          position: 'sticky',
-          top: 0,
-          zIndex: 2,
+          flexShrink: 0,
         }}
       >
-        <ButtonGroup sx={{ mr: 1, flexBasis: 'content' }}>
-          <Button
-            size="small"
-            variant={connectionsType === 'active' ? 'contained' : 'outlined'}
-            onClick={() => selectConnectionsType('active')}
-          >
-            {t('connections.components.actions.active')}{' '}
-            {connections?.activeConnections.length}
-          </Button>
-          <Button
-            size="small"
-            variant={connectionsType === 'closed' ? 'contained' : 'outlined'}
-            onClick={() => selectConnectionsType('closed')}
-          >
-            {t('connections.components.actions.closed')}{' '}
-            {connections?.closedConnections.length}
-          </Button>
-        </ButtonGroup>
+        <SegmentedControl
+          size="sm"
+          value={connectionsType}
+          onChange={selectConnectionsType}
+          options={statusOptions}
+          disabled={ruleSaving}
+        />
+
+        <SegmentedControl
+          size="xs"
+          value={networkFilter}
+          onChange={(proto) => {
+            savedNetworkFilter = proto
+            setNetworkFilter(proto)
+          }}
+          options={protocolOptions}
+        />
+
         {!isTableLayout && (
           <BaseStyledSelect
+            sx={{ width: 136, height: 34, mr: 0 }}
             value={curOrderOpt}
             onChange={(e) => setCurOrderOpt(e.target.value as OrderKey)}
           >
             {ORDER_OPTIONS.map((option) => (
               <MenuItem key={option.id} value={option.id}>
-                <span style={{ fontSize: 14 }}>{t(option.labelKey)}</span>
+                <span style={{ fontSize: 13.5 }}>{t(option.labelKey)}</span>
               </MenuItem>
             ))}
           </BaseStyledSelect>
         )}
-        <BaseStyledSelect
-          style={{ width: 80 }}
-          value={networkFilter}
-          onChange={(e) => {
-            savedNetworkFilter = e.target.value as NetworkFilter
-            setNetworkFilter(savedNetworkFilter)
-          }}
-        >
-          <MenuItem value="all">
-            <span style={{ fontSize: 14 }}>All</span>
-          </MenuItem>
-          <MenuItem value="tcp">
-            <span style={{ fontSize: 14 }}>TCP</span>
-          </MenuItem>
-          <MenuItem value="udp">
-            <span style={{ fontSize: 14 }}>UDP</span>
-          </MenuItem>
-        </BaseStyledSelect>
+
         <Box
           sx={{
             flex: 1,
+            minWidth: 180,
             display: 'flex',
             alignItems: 'center',
             '& > *': {
@@ -313,13 +395,30 @@ const ConnectionsPage = () => {
             onSearch={onSearch}
           />
         </Box>
+
+        {connectionsType === 'closed' && closedCount > 0 && (
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<DeleteForeverRounded fontSize="small" />}
+            onClick={() => clearClosedConnections()}
+            sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+          >
+            {t('shared.actions.clear')}
+          </Button>
+        )}
+
         {isTableLayout && hasTableData && (
           <Tooltip title={t('connections.components.columnManager.title')}>
             <IconButton
               size="small"
               aria-label={t('connections.components.columnManager.title')}
               onClick={() => setIsColumnManagerOpen(true)}
-              sx={{ flex: '0 0 auto' }}
+              sx={{
+                flex: '0 0 auto',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '8px',
+              }}
             >
               <ViewColumnRounded fontSize="small" />
             </IconButton>
@@ -327,55 +426,98 @@ const ConnectionsPage = () => {
         )}
       </Box>
 
-      {!hasTableData ? (
-        <BaseEmpty />
-      ) : isTableLayout ? (
-        <ConnectionTable
-          connections={filterConn}
-          onShowDetail={showDetailById}
-          columnManagerOpen={isColumnManagerOpen}
-          onCloseColumnManager={() => setIsColumnManagerOpen(false)}
-        />
-      ) : (
-        <VirtualList
-          key={connectionsType}
-          count={displayRows.length}
-          estimateSize={56}
-          renderItem={(i) => (
-            <ConnectionRowItem
-              row={displayRows[i]}
-              closed={connectionsType === 'closed'}
-              onShowDetail={showDetailById}
-            />
-          )}
-          style={{
-            flex: 1,
-            borderRadius: '8px',
-            WebkitOverflowScrolling: 'touch',
-            overscrollBehavior: 'contain',
+      <Box sx={{ mx: 2, mb: 2, flex: 1, minHeight: 0, display: 'flex' }}>
+        <SplitWorkbench
+          inspectorOpen={Boolean(liveInspectedConnection)}
+          inspectorWidth="default"
+          inspectorDisableClose={ruleSaving}
+          inspectorTitle={
+            liveInspectedConnection
+              ? liveInspectedConnection.metadata.host ||
+                liveInspectedConnection.metadata.destinationIP ||
+                liveInspectedConnection.metadata.remoteDestination
+              : ''
+          }
+          inspectorSubtitle={
+            liveInspectedConnection
+              ? `${liveInspectedConnection.metadata.type} · ${liveInspectedConnection.metadata.network.toUpperCase()}`
+              : undefined
+          }
+          onCloseInspector={() => {
+            if (ruleSaving) return
+            setInspected(null)
+            setInspectorTab('detail')
           }}
+          mainPane={
+            <Box
+              sx={{
+                height: '100%',
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                borderRadius: '12px',
+                bgcolor: 'background.paper',
+                border: '1px solid var(--border-subtle)',
+                boxShadow: 'var(--shadow-card)',
+                overflow: 'hidden',
+              }}
+            >
+              {!hasTableData ? (
+                <BaseEmpty />
+              ) : isTableLayout ? (
+                <ConnectionTable
+                  connections={filterConn}
+                  onShowDetail={showDetailById}
+                  columnManagerOpen={isColumnManagerOpen}
+                  onCloseColumnManager={() => setIsColumnManagerOpen(false)}
+                  closed={connectionsType === 'closed'}
+                  selectedId={liveInspectedConnection?.id ?? null}
+                  onCloseConnection={
+                    connectionsType === 'active'
+                      ? (id) => void onCloseSingleConnection(id)
+                      : undefined
+                  }
+                />
+              ) : (
+                <VirtualList
+                  key={connectionsType}
+                  count={displayRows.length}
+                  estimateSize={58}
+                  renderItem={(i) => (
+                    <ConnectionRowItem
+                      row={displayRows[i]}
+                      closed={connectionsType === 'closed'}
+                      onShowDetail={showDetailById}
+                    />
+                  )}
+                  style={{
+                    flex: 1,
+                    WebkitOverflowScrolling: 'touch',
+                    overscrollBehavior: 'contain',
+                  }}
+                />
+              )}
+            </Box>
+          }
+          inspector={
+            liveInspectedConnection && inspected ? (
+              <ConnectionInspectorPanel
+                data={liveInspectedConnection}
+                closed={inspected.closed}
+                preferredKind={inspected.preferredKind}
+                tab={inspectorTab}
+                onTabChange={setInspectorTab}
+                onSavingChange={setRuleSaving}
+                onClose={() => {
+                  if (ruleSaving) return
+                  setInspected(null)
+                  setInspectorTab('detail')
+                }}
+              />
+            ) : undefined
+          }
         />
-      )}
-      <ConnectionDetail ref={detailRef} />
-      <Zoom
-        in={connectionsType === 'closed' && filterConn.length > 0}
-        unmountOnExit
-      >
-        <Fab
-          size="medium"
-          variant="extended"
-          sx={{
-            position: 'absolute',
-            right: 16,
-            bottom: isTableLayout ? 70 : 16,
-          }}
-          color="primary"
-          onClick={() => clearClosedConnections()}
-        >
-          <DeleteForeverRounded sx={{ mr: 1 }} fontSize="small" />
-          {t('shared.actions.clear')}
-        </Fab>
-      </Zoom>
+      </Box>
     </BasePage>
   )
 }

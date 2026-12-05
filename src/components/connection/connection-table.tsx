@@ -1,3 +1,5 @@
+import { CloseRounded } from '@mui/icons-material'
+import { IconButton } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import {
   memo,
@@ -276,6 +278,10 @@ interface RowComponentProps {
   getSnapshot: (row: IConnectionsItem) => TableRowSnapshot
   borderColor: string
   virtualTop: number
+  selected: boolean
+  closed: boolean
+  onCloseConnection?: (id: string) => void
+  closeLabel: string
 }
 
 const RowComponent = memo(
@@ -286,6 +292,10 @@ const RowComponent = memo(
     getSnapshot,
     borderColor,
     virtualTop,
+    selected,
+    closed,
+    onCloseConnection,
+    closeLabel,
   }: RowComponentProps) {
     const handleClick = useCallback(
       (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -310,6 +320,8 @@ const RowComponent = memo(
 
     return (
       <div
+        className="wb-conn-table-row"
+        data-selected={selected ? 'true' : undefined}
         style={{
           display: 'flex',
           position: 'absolute',
@@ -345,6 +357,29 @@ const RowComponent = memo(
             {renderCell(column, row, snapshot)}
           </div>
         ))}
+        {!closed && onCloseConnection && (
+          <div
+            className="wb-conn-table-row__close"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              paddingRight: 4,
+            }}
+          >
+            <IconButton
+              size="small"
+              color="inherit"
+              aria-label={closeLabel}
+              title={closeLabel}
+              onClick={(event) => {
+                event.stopPropagation()
+                onCloseConnection(row.id)
+              }}
+            >
+              <CloseRounded sx={{ fontSize: 16 }} />
+            </IconButton>
+          </div>
+        )}
       </div>
     )
   },
@@ -354,7 +389,11 @@ const RowComponent = memo(
     prev.virtualTop === next.virtualTop &&
     prev.onShowDetail === next.onShowDetail &&
     prev.getSnapshot === next.getSnapshot &&
-    prev.borderColor === next.borderColor,
+    prev.borderColor === next.borderColor &&
+    prev.selected === next.selected &&
+    prev.closed === next.closed &&
+    prev.onCloseConnection === next.onCloseConnection &&
+    prev.closeLabel === next.closeLabel,
 )
 
 interface Props {
@@ -362,6 +401,9 @@ interface Props {
   onShowDetail: (id: string, preferredKind?: ConnectionRuleKind) => void
   columnManagerOpen: boolean
   onCloseColumnManager: () => void
+  closed?: boolean
+  selectedId?: string | null
+  onCloseConnection?: (id: string) => void
 }
 
 export const ConnectionTable = (props: Props) => {
@@ -370,6 +412,9 @@ export const ConnectionTable = (props: Props) => {
     onShowDetail: rawOnShowDetail,
     columnManagerOpen,
     onCloseColumnManager,
+    closed = false,
+    selectedId = null,
+    onCloseConnection,
   } = props
   const onShowDetailRef = useRef(rawOnShowDetail)
   onShowDetailRef.current = rawOnShowDetail
@@ -906,6 +951,12 @@ export const ConnectionTable = (props: Props) => {
                       getSnapshot={getRowSnapshot}
                       borderColor={borderColor}
                       virtualTop={index * ROW_HEIGHT}
+                      selected={row.id === selectedId}
+                      closed={closed}
+                      onCloseConnection={onCloseConnection}
+                      closeLabel={t(
+                        'connections.components.actions.closeConnection',
+                      )}
                     />
                   )
                 },

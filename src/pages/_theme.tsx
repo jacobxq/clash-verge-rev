@@ -1,32 +1,28 @@
-import getSystem from '@/utils/get-system'
-const OS = getSystem()
-
-// default theme setting
+// Default theme palettes (Modern Layered Desktop Minimalism)
 export const defaultTheme = {
-  primary_color: '#007AFF',
-  secondary_color: '#FC9B76',
-  primary_text: '#000000',
-  secondary_text: '#3C3C4399',
-  info_color: '#007AFF',
-  error_color: '#FF3B30',
-  warning_color: '#FF9500',
-  success_color: '#06943D',
-  background_color: '#F5F5F5',
-  font_family: `-apple-system, BlinkMacSystemFont,"Microsoft YaHei UI", "Microsoft YaHei", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji"${
-    OS === 'windows' ? ', twemoji mozilla' : ''
-  }`,
+  primary_color: '#2563EB',
+  secondary_color: '#EA580C',
+  primary_text: '#0F172A',
+  secondary_text: '#475569',
+  info_color: '#0284C7',
+  error_color: '#DC2626',
+  warning_color: '#D97706',
+  success_color: '#16A34A',
+  background_color: '#F3F5F8',
+  font_family:
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans GB", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"',
 }
 
-// dark mode
+// Dark mode palette
 export const defaultDarkTheme = {
   ...defaultTheme,
-  primary_color: '#0A84FF',
-  secondary_color: '#FF9F0A',
-  primary_text: '#FFFFFF',
-  background_color: '#2E303D',
-  secondary_text: '#EBEBF599',
-  info_color: '#0A84FF',
-  error_color: '#FF453A',
-  warning_color: '#FF9F0A',
-  success_color: '#30D158',
+  primary_color: '#3B82F6',
+  secondary_color: '#FB923C',
+  primary_text: '#F1F5F9',
+  secondary_text: '#94A3B8',
+  background_color: '#12151C',
+  info_color: '#38BDF8',
+  error_color: '#EF4444',
+  warning_color: '#F59E0B',
+  success_color: '#22C55E',
 }

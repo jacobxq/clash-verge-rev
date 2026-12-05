@@ -9,10 +9,6 @@ import { DragIndicatorRounded } from '@mui/icons-material'
 import {
   Button,
   Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   IconButton,
   List,
   ListItem,
@@ -20,6 +16,8 @@ import {
 } from '@mui/material'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { WorkbenchDrawer } from '@/ui/workbench'
 
 const columnPointerSensor = PointerSensor.configure({
   activationConstraints: () => undefined,
@@ -77,45 +75,49 @@ export const ConnectionColumnManager = ({
     [columns, onOrderChange],
   )
 
+  const columnList = (
+    <DragDropProvider sensors={[columnPointerSensor]} onDragEnd={handleDragEnd}>
+      <List
+        dense
+        disablePadding
+        sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+      >
+        {columns.map((column, index) => (
+          <SortableColumnItem
+            key={column.id}
+            id={column.id}
+            index={index}
+            column={column}
+            dragHandleLabel={t(
+              'connections.components.columnManager.dragHandle',
+            )}
+            disableToggle={column.visible && visibleCount <= 1}
+          />
+        ))}
+      </List>
+    </DragDropProvider>
+  )
+
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>
-        {t('connections.components.columnManager.title')}
-      </DialogTitle>
-      <DialogContent sx={{ pt: 1 }}>
-        <DragDropProvider
-          sensors={[columnPointerSensor]}
-          onDragEnd={handleDragEnd}
-        >
-          <List
-            dense
-            disablePadding
-            sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-          >
-            {columns.map((column, index) => (
-              <SortableColumnItem
-                key={column.id}
-                id={column.id}
-                index={index}
-                column={column}
-                dragHandleLabel={t(
-                  'connections.components.columnManager.dragHandle',
-                )}
-                disableToggle={column.visible && visibleCount <= 1}
-              />
-            ))}
-          </List>
-        </DragDropProvider>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button variant="text" onClick={onReset}>
-          {t('shared.actions.resetToDefault')}
-        </Button>
-        <Button variant="contained" onClick={onClose}>
-          {t('shared.actions.close')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <WorkbenchDrawer
+      open={open}
+      mode="overlay"
+      width="narrow"
+      title={t('connections.components.columnManager.title')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="text" onClick={onReset}>
+            {t('shared.actions.resetToDefault')}
+          </Button>
+          <Button variant="contained" onClick={onClose}>
+            {t('shared.actions.close')}
+          </Button>
+        </>
+      }
+    >
+      {columnList}
+    </WorkbenchDrawer>
   )
 }
 

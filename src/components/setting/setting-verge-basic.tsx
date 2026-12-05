@@ -13,8 +13,6 @@ import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
 import getSystem from '@/utils/get-system'
 
-import { BackupViewer } from './mods/backup-viewer'
-import { ConfigViewer } from './mods/config-viewer'
 import { GuardState } from './mods/guard-state'
 import { HotkeyViewer } from './mods/hotkey-viewer'
 import { LayoutViewer } from './mods/layout-viewer'
@@ -22,7 +20,6 @@ import { MiscViewer } from './mods/misc-viewer'
 import { SettingItem, SettingList } from './mods/setting-comp'
 import { ThemeModeSwitch } from './mods/theme-mode-switch'
 import { ThemeViewer } from './mods/theme-viewer'
-import { UpdateViewer } from './mods/update-viewer'
 
 interface Props {
   onError?: (err: Error) => void
@@ -63,13 +60,10 @@ const SettingVergeBasic = ({ onError }: Props) => {
     startup_script,
     start_page,
   } = verge ?? {}
-  const configRef = useRef<DialogRef>(null)
   const hotkeyRef = useRef<DialogRef>(null)
   const miscRef = useRef<DialogRef>(null)
   const themeRef = useRef<DialogRef>(null)
   const layoutRef = useRef<DialogRef>(null)
-  const updateRef = useRef<DialogRef>(null)
-  const backupRef = useRef<DialogRef>(null)
 
   const onChangeData = (patch: any) => {
     mutateVerge((prev) => ({ ...prev, ...patch }))
@@ -93,12 +87,9 @@ const SettingVergeBasic = ({ onError }: Props) => {
   return (
     <SettingList title={t('settings.components.verge.basic.title')}>
       <ThemeViewer ref={themeRef} />
-      <ConfigViewer ref={configRef} />
       <HotkeyViewer ref={hotkeyRef} />
       <MiscViewer ref={miscRef} />
       <LayoutViewer ref={layoutRef} />
-      <UpdateViewer ref={updateRef} />
-      <BackupViewer ref={backupRef} />
 
       <SettingItem
         data-setting-target="settings.components.verge.basic.fields.language"
@@ -237,30 +228,55 @@ const SettingVergeBasic = ({ onError }: Props) => {
               <>
                 <Button
                   data-setting-target="settings.components.verge.basic.actions.browse"
-                  onClick={async () => {
-                    const selected = await open({
-                      directory: false,
-                      multiple: false,
-                      filters: [
-                        {
-                          name: 'Shell Script',
-                          extensions: ['sh', 'bat', 'ps1'],
-                        },
-                      ],
-                    })
-                    if (selected) {
-                      onChangeData({ startup_script: `${selected}` })
-                      patchVerge({ startup_script: `${selected}` })
-                    }
+                  onClick={() => {
+                    void (async () => {
+                      const prevScript = startup_script ?? ''
+                      try {
+                        const selected = await open({
+                          directory: false,
+                          multiple: false,
+                          filters: [
+                            {
+                              name: 'Shell Script',
+                              extensions: ['sh', 'bat', 'ps1'],
+                            },
+                          ],
+                        })
+                        if (selected) {
+                          const nextScript = `${selected}`
+                          onChangeData({ startup_script: nextScript })
+                          await patchVerge({ startup_script: nextScript })
+                        }
+                      } catch (err) {
+                        onChangeData({ startup_script: prevScript })
+                        if (onError) {
+                          onError(err as Error)
+                        } else {
+                          showNotice.error(err)
+                        }
+                      }
+                    })()
                   }}
                 >
                   {t('settings.components.verge.basic.actions.browse')}
                 </Button>
                 {startup_script && (
                   <Button
-                    onClick={async () => {
-                      onChangeData({ startup_script: '' })
-                      patchVerge({ startup_script: '' })
+                    onClick={() => {
+                      void (async () => {
+                        const prevScript = startup_script ?? ''
+                        try {
+                          onChangeData({ startup_script: '' })
+                          await patchVerge({ startup_script: '' })
+                        } catch (err) {
+                          onChangeData({ startup_script: prevScript })
+                          if (onError) {
+                            onError(err as Error)
+                          } else {
+                            showNotice.error(err)
+                          }
+                        }
+                      })()
                     }}
                   >
                     {t('shared.actions.clear')}

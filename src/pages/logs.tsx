@@ -1,17 +1,18 @@
 import {
-  PlayCircleOutlineRounded,
+  OpenInNewRounded,
   PauseCircleOutlineRounded,
+  PlayCircleOutlineRounded,
   SwapVertRounded,
 } from '@mui/icons-material'
-import { Box, Button, IconButton, MenuItem } from '@mui/material'
+import { Box, Button, IconButton } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 
 import {
   BaseEmpty,
   BasePage,
   BaseSearchBox,
-  BaseStyledSelect,
   VirtualList,
   type VirtualListHandle,
 } from '@/components/base'
@@ -19,9 +20,49 @@ import LogItem from '@/components/log/log-item'
 import { useClashLog } from '@/hooks/use-clash-log'
 import { useLogData } from '@/hooks/use-log-data'
 import { usePageSearch } from '@/hooks/use-page-search'
+import {
+  SegmentedControl,
+  StatusPill,
+  type SegmentedOption,
+} from '@/ui/workbench'
+
+const LOG_LEVEL_OPTIONS: {
+  value: LogFilter
+  labelKey:
+    | 'shared.filters.logLevels.all'
+    | 'shared.filters.logLevels.debug'
+    | 'shared.filters.logLevels.info'
+    | 'shared.filters.logLevels.warn'
+    | 'shared.filters.logLevels.error'
+}[] = [
+  { value: 'all', labelKey: 'shared.filters.logLevels.all' },
+  { value: 'debug', labelKey: 'shared.filters.logLevels.debug' },
+  { value: 'info', labelKey: 'shared.filters.logLevels.info' },
+  { value: 'warn', labelKey: 'shared.filters.logLevels.warn' },
+  { value: 'err', labelKey: 'shared.filters.logLevels.error' },
+]
+
+const KERNEL_LEVEL_RANK: Record<string, number> = {
+  debug: 0,
+  info: 1,
+  warning: 2,
+  warn: 2,
+  error: 3,
+  err: 3,
+  silent: 4,
+}
+
+const FILTER_LEVEL_RANK: Record<LogFilter, number> = {
+  all: 0,
+  debug: 0,
+  info: 1,
+  warn: 2,
+  err: 3,
+}
 
 const LogPage = () => {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [clashLog, setClashLog] = useClashLog()
   const enableLog = clashLog.enable
   const logState = clashLog.logFilter
@@ -46,8 +87,7 @@ const LogPage = () => {
       if (logState !== 'all' && !data.type.includes(logState)) return false
       if (!hasSearch) return true
 
-      const searchText =
-        `${data.time || ''} ${data.type} ${data.payload}`.toLowerCase()
+      const searchText = `${data.time || ''} ${data.type} ${data.payload}`
       return match(searchText)
     })
   }, [logData, logState, match, searchState.text])
@@ -83,6 +123,22 @@ const LogPage = () => {
     }))
   }
 
+  const levelOptions = useMemo<SegmentedOption<LogFilter>[]>(
+    () =>
+      LOG_LEVEL_OPTIONS.map((option) => ({
+        value: option.value,
+        label: t(option.labelKey),
+      })),
+    [t],
+  )
+
+  const normalizedKernelLevel = (clashLog.logLevel || 'info').toLowerCase()
+  const kernelRank = KERNEL_LEVEL_RANK[normalizedKernelLevel] ?? 1
+  const filterRank = FILTER_LEVEL_RANK[logState] ?? 0
+  const isLevelFilteredByCore =
+    normalizedKernelLevel === 'silent' ||
+    (logState !== 'all' && filterRank < kernelRank)
+
   return (
     <BasePage
       full
@@ -91,27 +147,26 @@ const LogPage = () => {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        overflow: 'auto',
+        overflow: 'hidden',
       }}
       header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <IconButton
-            title={t(
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <StatusPill
+            tone={enableLog ? 'success' : 'warning'}
+            liveDot={enableLog}
+            icon={
+              enableLog ? (
+                <PauseCircleOutlineRounded sx={{ fontSize: 15 }} />
+              ) : (
+                <PlayCircleOutlineRounded sx={{ fontSize: 15 }} />
+              )
+            }
+            label={t(
               enableLog ? 'shared.actions.pause' : 'shared.actions.resume',
             )}
-            aria-label={t(
-              enableLog ? 'shared.actions.pause' : 'shared.actions.resume',
-            )}
-            size="small"
-            color="inherit"
-            onClick={handleToggleLog}
-          >
-            {enableLog ? (
-              <PauseCircleOutlineRounded />
-            ) : (
-              <PlayCircleOutlineRounded />
-            )}
-          </IconButton>
+            onClick={() => void handleToggleLog()}
+          />
+
           <IconButton
             title={t(
               isDescending
@@ -126,8 +181,13 @@ const LogPage = () => {
             size="small"
             color="inherit"
             onClick={handleToggleOrder}
+            sx={{
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '8px',
+            }}
           >
             <SwapVertRounded
+              fontSize="small"
               sx={{
                 transform: isDescending ? 'scaleY(-1)' : 'none',
                 transition: 'transform 0.2s ease',
@@ -137,7 +197,7 @@ const LogPage = () => {
 
           <Button
             size="small"
-            variant="contained"
+            variant="outlined"
             onClick={() => {
               refreshGetClashLog(true)
             }}
@@ -149,52 +209,88 @@ const LogPage = () => {
     >
       <Box
         sx={{
-          pt: 1,
-          mb: 0.5,
-          mx: '10px',
-          height: '39px',
+          mx: 2,
+          mt: 1.5,
+          mb: 1.25,
+          p: 1,
+          borderRadius: '12px',
+          bgcolor: 'background.paper',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-card)',
           display: 'flex',
           alignItems: 'center',
+          gap: 1,
+          flexWrap: 'wrap',
+          flexShrink: 0,
         }}
       >
-        <BaseStyledSelect
+        <SegmentedControl
+          size="sm"
           value={logState}
-          onChange={(e) => handleLogLevelChange(e.target.value as LogFilter)}
-        >
-          <MenuItem value="all">{t('shared.filters.logLevels.all')}</MenuItem>
-          <MenuItem value="debug">
-            {t('shared.filters.logLevels.debug')}
-          </MenuItem>
-          <MenuItem value="info">{t('shared.filters.logLevels.info')}</MenuItem>
-          <MenuItem value="warn">{t('shared.filters.logLevels.warn')}</MenuItem>
-          <MenuItem value="err">{t('shared.filters.logLevels.error')}</MenuItem>
-        </BaseStyledSelect>
-        <BaseSearchBox
-          defaultValue={searchState.text}
-          {...searchState}
-          onSearch={onSearch}
+          onChange={handleLogLevelChange}
+          options={levelOptions}
+          ariaLabel={t('logs.page.title')}
         />
+
+        <StatusPill
+          tone={isLevelFilteredByCore ? 'warning' : 'neutral'}
+          label={t('settings.sections.clash.form.fields.logLevel')}
+          value={normalizedKernelLevel.toUpperCase()}
+          trailing={<OpenInNewRounded sx={{ fontSize: 12 }} />}
+          title={t('settings.sections.clash.form.tooltips.logLevel')}
+          onClick={() => void navigate('/settings')}
+        />
+
+        <Box sx={{ flex: 1, minWidth: 180 }}>
+          <BaseSearchBox
+            defaultValue={searchState.text}
+            {...searchState}
+            onSearch={onSearch}
+          />
+        </Box>
       </Box>
 
-      {filteredLogs.length > 0 ? (
-        <VirtualList
-          ref={virtuosoRef}
-          count={filteredLogs.length}
-          estimateSize={50}
-          renderItem={(i) => (
-            <LogItem value={filteredLogs[i]} searchState={searchState} />
-          )}
-          onScroll={(event) => {
-            const element = event.currentTarget as HTMLDivElement
-            scrollRef.current.isNearBottom =
-              element.scrollHeight - element.scrollTop - element.clientHeight <=
-              20
-          }}
-          style={{ flex: 1 }}
-        />
-      ) : (
-        <BaseEmpty />
-      )}
+      <Box
+        sx={{
+          mx: 2,
+          mb: 2,
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          borderRadius: '12px',
+          bgcolor: 'background.paper',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-card)',
+          overflow: 'hidden',
+        }}
+      >
+        {filteredLogs.length > 0 ? (
+          <VirtualList
+            ref={virtuosoRef}
+            count={filteredLogs.length}
+            estimateSize={52}
+            renderItem={(i) => (
+              <LogItem
+                value={filteredLogs[i]}
+                searchState={searchState}
+                showCopyButton
+              />
+            )}
+            onScroll={(event) => {
+              const element = event.currentTarget as HTMLDivElement
+              scrollRef.current.isNearBottom =
+                element.scrollHeight -
+                  element.scrollTop -
+                  element.clientHeight <=
+                20
+            }}
+            style={{ flex: 1 }}
+          />
+        ) : (
+          <BaseEmpty />
+        )}
+      </Box>
     </BasePage>
   )
 }

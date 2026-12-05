@@ -10,7 +10,6 @@ import type {
   JsonValue,
   ListenerProbe,
   ProxyPortSettings,
-  UnlockItem,
   ProxyViewV1_Serialize as ProxyViewV1,
   ProfileSelection,
   ProfilePatch,
@@ -27,7 +26,6 @@ export type {
   ProxyPortSettings,
   ListenerTransport,
   ListenerProbe,
-  UnlockItem,
 } from './bindings'
 
 export async function copyClashEnv() {
@@ -108,11 +106,6 @@ export async function patchProfile(index: string, profile: ProfilePatch) {
 
 export async function getClashInfo() {
   return commands.getClashInfo()
-}
-
-// Fallback mode read independent of strict mihomo `/configs` deserialization.
-export async function getClashMode() {
-  return commands.getClashMode()
 }
 
 export async function getRuntimeConfig() {
@@ -387,6 +380,14 @@ export async function getInstalledApps() {
   return commands.getInstalledApps()
 }
 
+export async function getDefaultProxyDomains() {
+  return commands.getDefaultProxyDomains()
+}
+
+export async function getProcessCatalog() {
+  return commands.getProcessCatalog()
+}
+
 export async function getNetworkInterfacesInfo() {
   return commands.getNetworkInterfacesInfo()
 }
@@ -494,16 +495,4 @@ export const probeListener = async (request: ListenerProbe) => {
 
 export const saveProxyPorts = async (settings: ProxyPortSettings) => {
   return commands.saveProxyPorts(settings)
-}
-
-export async function getUnlockItems() {
-  return commands.getUnlockItems()
-}
-
-export async function checkMediaUnlock(onComplete: Channel<UnlockItem>) {
-  return commands.checkMediaUnlock(onComplete)
-}
-
-export async function checkMediaUnlockItem(name: string) {
-  return commands.checkMediaUnlockItem(name)
 }

@@ -1,4 +1,5 @@
 import {
+  ContentCopyRounded,
   LocationOnOutlined,
   RefreshOutlined,
   VisibilityOffOutlined,
@@ -14,6 +15,7 @@ import {
   Typography,
 } from '@mui/material'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import {
   forwardRef,
   memo,
@@ -27,8 +29,8 @@ import { useTranslation } from 'react-i18next'
 
 import { useLocalStorage } from '@/hooks/use-local-storage'
 import { getIpInfo } from '@/services/api'
+import { showNotice } from '@/services/notice-service'
 import { useQuery } from '@/services/query-client'
-import getSystem from '@/utils/get-system'
 
 import { EnhancedCard } from './enhanced-card'
 
@@ -283,9 +285,7 @@ export const IpInfoCard = () => {
                     textAlign: 'center',
                     flexShrink: 0,
                     fontFamily:
-                      getSystem() === 'windows'
-                        ? '"twemoji mozilla", sans-serif'
-                        : 'sans-serif',
+                      '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif',
                   }}
                 >
                   {getCountryFlag(ipInfo?.country_code)}
@@ -341,6 +341,24 @@ export const IpInfoCard = () => {
                       <VisibilityOutlined fontSize="small" />
                     )}
                   </IconButton>
+                  {ipInfo?.ip && (
+                    <IconButton
+                      size="small"
+                      aria-label="Copy IP"
+                      onClick={() => {
+                        void writeText(ipInfo.ip)
+                          .then(() =>
+                            showNotice.success(
+                              'shared.feedback.notifications.common.copySuccess',
+                              1000,
+                            ),
+                          )
+                          .catch(showNotice.error)
+                      }}
+                    >
+                      <ContentCopyRounded sx={{ fontSize: 15 }} />
+                    </IconButton>
+                  )}
                 </Box>
               </Box>
 

@@ -1,5 +1,5 @@
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
-import { IconButton, Fade, SxProps, Theme } from '@mui/material'
+import KeyboardArrowUpRoundedIcon from '@mui/icons-material/KeyboardArrowUpRounded'
+import { Fade, IconButton, type SxProps, type Theme } from '@mui/material'
 
 interface Props {
   onClick: () => void
@@ -9,28 +9,33 @@ interface Props {
 
 export const ScrollTopButton = ({ onClick, show, sx }: Props) => {
   return (
-    <Fade in={show}>
+    <Fade in={show} timeout={180}>
       <IconButton
         onClick={onClick}
-        sx={{
-          position: 'absolute',
-          bottom: '20px',
-          right: '20px',
-          backgroundColor: (theme) =>
-            theme.palette.mode === 'dark'
-              ? 'rgba(255,255,255,0.1)'
-              : 'rgba(0,0,0,0.1)',
-          '&:hover': {
-            backgroundColor: (theme) =>
-              theme.palette.mode === 'dark'
-                ? 'rgba(255,255,255,0.2)'
-                : 'rgba(0,0,0,0.2)',
+        sx={[
+          {
+            position: 'absolute',
+            bottom: 20,
+            right: 20,
+            width: 38,
+            height: 38,
+            borderRadius: '9999px',
+            bgcolor: 'background.paper',
+            color: 'text.primary',
+            border: '1px solid var(--border-default)',
+            boxShadow: 'var(--shadow-popover)',
+            visibility: show ? 'visible' : 'hidden',
+            transition:
+              'transform 140ms cubic-bezier(0.2, 0, 0, 1), background-color 140ms cubic-bezier(0.2, 0, 0, 1)',
+            '&:hover': {
+              bgcolor: 'background.paper',
+              transform: 'translateY(-2px)',
+            },
           },
-          visibility: show ? 'visible' : 'hidden',
-          ...sx,
-        }}
+          ...(Array.isArray(sx) ? sx : [sx]),
+        ]}
       >
-        <KeyboardArrowUpIcon />
+        <KeyboardArrowUpRoundedIcon fontSize="small" />
       </IconButton>
     </Fade>
   )

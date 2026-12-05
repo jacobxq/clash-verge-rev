@@ -70,6 +70,8 @@ export const BackupWebdavDialog = ({
     <BaseDialog
       open={open}
       title={t('settings.modals.backup.webdav.title')}
+      presentation="drawer"
+      drawerWidth="default"
       contentSx={{ width: { xs: 360, sm: 520 } }}
       disableOk
       cancelBtn={t('shared.actions.close')}

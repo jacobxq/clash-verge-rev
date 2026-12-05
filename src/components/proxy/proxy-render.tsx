@@ -18,7 +18,6 @@ import { useTranslation } from 'react-i18next'
 
 import { useIconCache } from '@/hooks/use-icon-cache'
 import { useVerge } from '@/hooks/use-verge'
-import { useThemeMode } from '@/services/states'
 import type { ResolvedProxyMember } from '@/types/proxy-view'
 
 import { ProxyGroupHeaderBlock } from './proxy-group-header-block'
@@ -58,9 +57,6 @@ const ProxyGroupHeader = (props: RenderProps) => {
   const enable_group_icon = verge?.enable_group_icon ?? true
   const toolsOnLeft = verge?.proxy_group_tools_position === 'left'
   const headerId = useId()
-  const mode = useThemeMode()
-  const isDark = mode === 'dark'
-  const itembackgroundcolor = isDark ? '#282A36' : '#ffffff'
   const iconCachePath = useIconCache({
     icon: group.icon,
     cacheKey: group.name.replaceAll(' ', ''),
@@ -131,7 +127,7 @@ const ProxyGroupHeader = (props: RenderProps) => {
             sx: {
               display: 'flex',
               alignItems: 'center',
-              color: '#ccc',
+              color: 'text.secondary',
             },
           },
         }}
@@ -192,15 +188,16 @@ const ProxyGroupHeader = (props: RenderProps) => {
       <ListItemButton
         dense
         sx={{
+          bgcolor: 'background.paper',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '10px',
+          height: '100%',
           boxShadow:
             stickyed && headState?.open
-              ? '0 4px 8px rgba(0, 0, 0, 0.2) !important'
-              : undefined,
-        }}
-        style={{
-          background: itembackgroundcolor,
-          height: '100%',
-          borderRadius: '8px',
+              ? 'var(--shadow-popover)'
+              : 'var(--shadow-card)',
+          transition:
+            'background-color 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1)',
         }}
         onClick={() => {
           if (headState?.open) {
@@ -332,12 +329,13 @@ const StyledSubtitle = styled('span')`
 
 const StyledTypeBox = styled(Box)(({ theme }) => ({
   display: 'inline-block',
-  border: '1px solid #ccc',
-  borderColor: alpha(theme.palette.primary.main, 0.5),
-  color: alpha(theme.palette.primary.main, 0.8),
-  borderRadius: 4,
+  border: `1px solid ${alpha(theme.palette.primary.main, 0.28)}`,
+  backgroundColor: alpha(theme.palette.primary.main, 0.08),
+  color: theme.palette.primary.main,
+  borderRadius: 5,
   fontSize: 10,
-  padding: '0 4px',
+  fontWeight: 600,
+  padding: '0 5px',
   lineHeight: 1.5,
   marginRight: '8px',
 }))

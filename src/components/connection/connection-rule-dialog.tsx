@@ -59,9 +59,13 @@ function getInitialKind(target: ConnectionRuleTarget) {
 export function ConnectionRuleDialog({
   target,
   onClose,
+  embedded = false,
+  onSavingChange,
 }: {
   target: ConnectionRuleTarget
   onClose: () => void
+  embedded?: boolean
+  onSavingChange?: (saving: boolean) => void
 }) {
   const { t } = useTranslation()
   const { proxyView } = useProxiesData()
@@ -132,6 +136,13 @@ export function ConnectionRuleDialog({
 
   const unavailablePolicy = Boolean(policy && !policies.includes(policy))
   const blocked = loading || saving || rules === null
+
+  useEffect(() => {
+    onSavingChange?.(saving)
+    return () => {
+      onSavingChange?.(false)
+    }
+  }, [onSavingChange, saving])
 
   useEffect(() => {
     let cancelled = false
@@ -224,302 +235,325 @@ export function ConnectionRuleDialog({
     }
   })
 
-  return (
-    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
-      <DialogTitle>
-        {t(
-          modifying
-            ? 'connections.ruleDialog.modifyTitle'
-            : 'connections.ruleDialog.title',
-        )}
-      </DialogTitle>
-      <DialogContent>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+  const dialogHeading = t(
+    modifying
+      ? 'connections.ruleDialog.modifyTitle'
+      : 'connections.ruleDialog.title',
+  )
+
+  const formContent = (
+    <>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+        <TextField
+          select
+          fullWidth
+          size="small"
+          label={t('connections.ruleDialog.matchBy')}
+          value={kind}
+          disabled={blocked}
+          onChange={(event) => {
+            const next = event.target.value as ConnectionRuleKind
+            const nextTarget = targets[next]
+            const rule =
+              rules && nextTarget
+                ? (findConnectionRule(rules, nextTarget) ??
+                  (next === 'domain'
+                    ? findConnectionRule(rules, {
+                        ...nextTarget,
+                        type: 'DOMAIN-SUFFIX',
+                      })
+                    : undefined))
+                : undefined
+            setMatchingInput(nextTarget?.value ?? '')
+            setKind(next)
+            setPolicy(rule?.policy ?? null)
+            setScope(
+              rule?.type === 'DOMAIN-SUFFIX' ? 'DOMAIN-SUFFIX' : 'DOMAIN',
+            )
+          }}
+        >
+          {(['domain', 'process', 'source', 'destination'] as const).map(
+            (option) => (
+              <MenuItem key={option} value={option} disabled={!targets[option]}>
+                {kindLabels[option]}
+                {!targets[option] &&
+                  ` · ${t('connections.ruleDialog.unavailable')}`}
+              </MenuItem>
+            ),
+          )}
+        </TextField>
+        {kind === 'process' ? (
+          <>
+            {target.metadata.process?.trim() && (
+              <TextField
+                fullWidth
+                size="small"
+                label={kindLabels.process}
+                value={target.metadata.process}
+                slotProps={{
+                  input: { readOnly: true },
+                  htmlInput: { title: target.metadata.process },
+                }}
+              />
+            )}
+            {selected?.type === 'PROCESS-PATH' && (
+              <TextField
+                fullWidth
+                size="small"
+                label={t('connections.ruleDialog.fullPath')}
+                value={selected.value}
+                slotProps={{
+                  input: { readOnly: true },
+                  htmlInput: { title: selected.value },
+                }}
+              />
+            )}
+          </>
+        ) : (
           <TextField
-            select
             fullWidth
             size="small"
-            label={t('connections.ruleDialog.matchBy')}
-            value={kind}
-            disabled={blocked}
+            label={
+              editingDomain || matchingRoot
+                ? t('connections.ruleDialog.matchingDomain')
+                : kindLabels[kind]
+            }
+            value={matchingValue}
+            disabled={(editingDomain || editingIP) && blocked}
             onChange={(event) => {
-              const next = event.target.value as ConnectionRuleKind
-              const nextTarget = targets[next]
-              const rule =
-                rules && nextTarget
-                  ? (findConnectionRule(rules, nextTarget) ??
-                    (next === 'domain'
-                      ? findConnectionRule(rules, {
-                          ...nextTarget,
-                          type: 'DOMAIN-SUFFIX',
-                        })
-                      : undefined))
+              const value = event.target.value
+              setMatchingInput(value)
+              const nextCondition = editingIP
+                ? getConnectionIPRule(value, kind === 'source')
+                : isConnectionRuleDomain(value, targets.domain?.value ?? '')
+                  ? { type: 'DOMAIN-SUFFIX', value: value.trim() }
                   : undefined
-              setMatchingInput(nextTarget?.value ?? '')
-              setKind(next)
-              setPolicy(rule?.policy ?? null)
-              setScope(
-                rule?.type === 'DOMAIN-SUFFIX' ? 'DOMAIN-SUFFIX' : 'DOMAIN',
-              )
-            }}
-          >
-            {(['domain', 'process', 'source', 'destination'] as const).map(
-              (option) => (
-                <MenuItem
-                  key={option}
-                  value={option}
-                  disabled={!targets[option]}
-                >
-                  {kindLabels[option]}
-                  {!targets[option] &&
-                    ` · ${t('connections.ruleDialog.unavailable')}`}
-                </MenuItem>
-              ),
-            )}
-          </TextField>
-          {kind === 'process' ? (
-            <>
-              {target.metadata.process?.trim() && (
-                <TextField
-                  fullWidth
-                  size="small"
-                  label={kindLabels.process}
-                  value={target.metadata.process}
-                  slotProps={{
-                    input: { readOnly: true },
-                    htmlInput: { title: target.metadata.process },
-                  }}
-                />
-              )}
-              {selected?.type === 'PROCESS-PATH' && (
-                <TextField
-                  fullWidth
-                  size="small"
-                  label={t('connections.ruleDialog.fullPath')}
-                  value={selected.value}
-                  slotProps={{
-                    input: { readOnly: true },
-                    htmlInput: { title: selected.value },
-                  }}
-                />
-              )}
-            </>
-          ) : (
-            <TextField
-              fullWidth
-              size="small"
-              label={
-                editingDomain || matchingRoot
-                  ? t('connections.ruleDialog.matchingDomain')
-                  : kindLabels[kind]
-              }
-              value={matchingValue}
-              disabled={(editingDomain || editingIP) && blocked}
-              onChange={(event) => {
-                const value = event.target.value
-                setMatchingInput(value)
-                const nextCondition = editingIP
-                  ? getConnectionIPRule(value, kind === 'source')
-                  : isConnectionRuleDomain(value, targets.domain?.value ?? '')
-                    ? { type: 'DOMAIN-SUFFIX', value: value.trim() }
-                    : undefined
-                const match =
-                  rules && nextCondition
-                    ? findConnectionRule(rules, nextCondition)
-                    : undefined
-                if (match) setPolicy(match.policy)
-              }}
-              error={invalidValue}
-              helperText={
-                editingDomain || matchingRoot ? (
-                  <>
-                    {t('connections.ruleDialog.connectionHost', {
-                      host: targets.domain?.value,
-                    })}
-                    {invalidDomain && (
-                      <>
-                        <br />
-                        {t('connections.ruleDialog.invalidDomain')}
-                      </>
-                    )}
-                  </>
-                ) : invalidIP ? (
-                  t('connections.ruleDialog.invalidIp')
-                ) : undefined
-              }
-              slotProps={{
-                input: { readOnly: !editingDomain && !editingIP },
-                htmlInput: {
-                  title: condition?.value,
-                },
-              }}
-            />
-          )}
-        </Box>
-        {kind === 'domain' && (
-          <RadioGroup
-            row
-            aria-label={t('connections.ruleDialog.domainScope')}
-            value={scope}
-            onChange={(_, value) => {
-              const nextScope = value as DomainScope
-              setScope(nextScope)
-              setMatchingInput(targets.domain?.value ?? '')
               const match =
-                rules && targets.domain
-                  ? findConnectionRule(rules, {
-                      type: nextScope === 'DOMAIN' ? 'DOMAIN' : 'DOMAIN-SUFFIX',
-                      value:
-                        nextScope === 'ROOT-DOMAIN'
-                          ? (rootDomain ?? '')
-                          : targets.domain.value,
-                    })
+                rules && nextCondition
+                  ? findConnectionRule(rules, nextCondition)
                   : undefined
-              setPolicy(match?.policy ?? null)
+              if (match) setPolicy(match.policy)
             }}
-            sx={{ mt: 0.5 }}
-          >
-            <FormControlLabel
-              value="DOMAIN"
-              control={<Radio size="small" />}
-              disabled={blocked}
-              label={t('connections.ruleDialog.exactDomain')}
-            />
-            <FormControlLabel
-              value="DOMAIN-SUFFIX"
-              control={<Radio size="small" />}
-              disabled={blocked}
-              label={t('connections.ruleDialog.allSubdomains')}
-            />
-            {rootDomain &&
-              rootDomain.toLowerCase() !==
-                targets.domain?.value.toLowerCase() && (
-                <FormControlLabel
-                  value="ROOT-DOMAIN"
-                  control={<Radio size="small" />}
-                  disabled={blocked}
-                  label={t('connections.ruleDialog.rootDomain', {
-                    domain: rootDomain,
+            error={invalidValue}
+            helperText={
+              editingDomain || matchingRoot ? (
+                <>
+                  {t('connections.ruleDialog.connectionHost', {
+                    host: targets.domain?.value,
                   })}
-                />
-              )}
-          </RadioGroup>
+                  {invalidDomain && (
+                    <>
+                      <br />
+                      {t('connections.ruleDialog.invalidDomain')}
+                    </>
+                  )}
+                </>
+              ) : invalidIP ? (
+                t('connections.ruleDialog.invalidIp')
+              ) : undefined
+            }
+            slotProps={{
+              input: { readOnly: !editingDomain && !editingIP },
+              htmlInput: {
+                title: condition?.value,
+              },
+            }}
+          />
         )}
-        {(kind === 'source' || kind === 'destination') && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {t(
-              kind === 'source'
-                ? 'connections.ruleDialog.sourceHint'
-                : 'connections.ruleDialog.destinationHint',
+      </Box>
+      {kind === 'domain' && (
+        <RadioGroup
+          row
+          aria-label={t('connections.ruleDialog.domainScope')}
+          value={scope}
+          onChange={(_, value) => {
+            const nextScope = value as DomainScope
+            setScope(nextScope)
+            setMatchingInput(targets.domain?.value ?? '')
+            const match =
+              rules && targets.domain
+                ? findConnectionRule(rules, {
+                    type: nextScope === 'DOMAIN' ? 'DOMAIN' : 'DOMAIN-SUFFIX',
+                    value:
+                      nextScope === 'ROOT-DOMAIN'
+                        ? (rootDomain ?? '')
+                        : targets.domain.value,
+                  })
+                : undefined
+            setPolicy(match?.policy ?? null)
+          }}
+          sx={{ mt: 0.5 }}
+        >
+          <FormControlLabel
+            value="DOMAIN"
+            control={<Radio size="small" />}
+            disabled={blocked}
+            label={t('connections.ruleDialog.exactDomain')}
+          />
+          <FormControlLabel
+            value="DOMAIN-SUFFIX"
+            control={<Radio size="small" />}
+            disabled={blocked}
+            label={t('connections.ruleDialog.allSubdomains')}
+          />
+          {rootDomain &&
+            rootDomain.toLowerCase() !==
+              targets.domain?.value.toLowerCase() && (
+              <FormControlLabel
+                value="ROOT-DOMAIN"
+                control={<Radio size="small" />}
+                disabled={blocked}
+                label={t('connections.ruleDialog.rootDomain', {
+                  domain: rootDomain,
+                })}
+              />
             )}
-          </Typography>
-        )}
-        {kind === 'process' && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {selected?.type === 'PROCESS-PATH'
-              ? t('connections.ruleDialog.processPathHint')
-              : t('connections.ruleDialog.processNameHint')}
-          </Typography>
-        )}
-        <Autocomplete
-          size="small"
-          options={
-            unavailablePolicy && policy ? [policy, ...policies] : policies
-          }
-          getOptionLabel={(value) =>
-            value === 'DIRECT'
-              ? t('proxies.components.enums.policies.DIRECT')
-              : value === 'REJECT'
-                ? t('proxies.components.enums.policies.REJECT')
-                : value
-          }
-          getOptionDisabled={(value) => !policies.includes(value)}
-          value={policy}
-          onChange={(_, value) => setPolicy(value)}
-          disabled={blocked}
-          loading={loading}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label={t('rules.modals.editor.form.labels.proxyPolicy')}
-              margin="normal"
-              error={unavailablePolicy}
-              helperText={
-                unavailablePolicy
-                  ? t('connections.ruleDialog.policyUnavailable')
-                  : undefined
-              }
-            />
+        </RadioGroup>
+      )}
+      {(kind === 'source' || kind === 'destination') && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {t(
+            kind === 'source'
+              ? 'connections.ruleDialog.sourceHint'
+              : 'connections.ruleDialog.destinationHint',
           )}
-        />
-        {clashConfig && clashConfig.mode !== 'rule' && (
-          <Alert severity="info" sx={{ mt: 2 }}>
-            {t('connections.ruleDialog.ruleModeHint')}
+        </Typography>
+      )}
+      {kind === 'process' && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {selected?.type === 'PROCESS-PATH'
+            ? t('connections.ruleDialog.processPathHint')
+            : t('connections.ruleDialog.processNameHint')}
+        </Typography>
+      )}
+      <Autocomplete
+        size="small"
+        options={unavailablePolicy && policy ? [policy, ...policies] : policies}
+        getOptionLabel={(value) =>
+          value === 'DIRECT'
+            ? t('proxies.components.enums.policies.DIRECT')
+            : value === 'REJECT'
+              ? t('proxies.components.enums.policies.REJECT')
+              : value
+        }
+        getOptionDisabled={(value) => !policies.includes(value)}
+        value={policy}
+        onChange={(_, value) => setPolicy(value)}
+        disabled={blocked}
+        loading={loading}
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            label={t('rules.modals.editor.form.labels.proxyPolicy')}
+            margin="normal"
+            error={unavailablePolicy}
+            helperText={
+              unavailablePolicy
+                ? t('connections.ruleDialog.policyUnavailable')
+                : undefined
+            }
+          />
+        )}
+      />
+      {clashConfig && clashConfig.mode !== 'rule' && (
+        <Alert severity="info" sx={{ mt: 2 }}>
+          {t('connections.ruleDialog.ruleModeHint')}
+        </Alert>
+      )}
+      {error && (
+        <Box sx={{ mt: 2 }}>
+          <Alert severity="error">
+            {error}
+            {rules === null && (
+              <Button
+                onClick={() => {
+                  setLoading(true)
+                  setError('')
+                  setLoadAttempt((attempt) => attempt + 1)
+                }}
+              >
+                {t('shared.actions.retry')}
+              </Button>
+            )}
           </Alert>
+        </Box>
+      )}
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: 'block', mt: 2, overflowWrap: 'anywhere' }}
+      >
+        {t(
+          modifying
+            ? 'connections.ruleDialog.editDestination'
+            : 'connections.ruleDialog.destination',
+          {
+            name: target.profileName,
+          },
         )}
-        {error && (
-          <Box sx={{ mt: 2 }}>
-            <Alert severity="error">
-              {error}
-              {rules === null && (
-                <Button
-                  onClick={() => {
-                    setLoading(true)
-                    setError('')
-                    setLoadAttempt((attempt) => attempt + 1)
-                  }}
-                >
-                  {t('shared.actions.retry')}
-                </Button>
-              )}
-            </Alert>
-          </Box>
+      </Typography>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: 'block' }}
+      >
+        {t('connections.ruleDialog.newConnections')}
+      </Typography>
+    </>
+  )
+
+  const actionButtons = (
+    <>
+      <Button disabled={saving} onClick={onClose}>
+        {t('shared.actions.cancel')}
+      </Button>
+      <Button
+        variant="contained"
+        loading={saving}
+        disabled={
+          blocked ||
+          !condition ||
+          invalidValue ||
+          !policy ||
+          !policies.includes(policy)
+        }
+        onClick={() => void handleSave()}
+      >
+        {t(
+          modifying
+            ? 'connections.ruleDialog.saveAndApply'
+            : 'connections.ruleDialog.addAndApply',
         )}
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', mt: 2, overflowWrap: 'anywhere' }}
-        >
-          {t(
-            modifying
-              ? 'connections.ruleDialog.editDestination'
-              : 'connections.ruleDialog.destination',
-            {
-              name: target.profileName,
-            },
-          )}
+      </Button>
+    </>
+  )
+
+  if (embedded) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          {dialogHeading}
         </Typography>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block' }}
+        {formContent}
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: 1,
+            mt: 1.5,
+          }}
         >
-          {t('connections.ruleDialog.newConnections')}
-        </Typography>
-      </DialogContent>
-      <DialogActions>
-        <Button disabled={saving} onClick={onClose}>
-          {t('shared.actions.cancel')}
-        </Button>
-        <Button
-          variant="contained"
-          loading={saving}
-          disabled={
-            blocked ||
-            !condition ||
-            invalidValue ||
-            !policy ||
-            !policies.includes(policy)
-          }
-          onClick={handleSave}
-        >
-          {t(
-            modifying
-              ? 'connections.ruleDialog.saveAndApply'
-              : 'connections.ruleDialog.addAndApply',
-          )}
-        </Button>
-      </DialogActions>
+          {actionButtons}
+        </Box>
+      </Box>
+    )
+  }
+
+  return (
+    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>{dialogHeading}</DialogTitle>
+      <DialogContent>{formContent}</DialogContent>
+      <DialogActions>{actionButtons}</DialogActions>
     </Dialog>
   )
 }

@@ -570,6 +570,8 @@ export function DnsViewer({ ref }: { ref?: Ref<DialogRef> }) {
   return (
     <BaseDialog
       open={open}
+      presentation="drawer"
+      drawerWidth="wide"
       disableEnforceFocus={!visualization}
       title={
         <Box

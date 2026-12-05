@@ -24,7 +24,7 @@ clippy = ["tauri/test"]
 perf-harness = ["dep:tauri-plugin-wdio-webdriver"]
 
 [package.metadata.bundle]
-identifier = "io.github.jacobxq.clash-verge-appproxy"
+identifier = "com.proxydeck.desktop"
 
 [build-dependencies]
 tauri-build = { version = "2.7.6", features = [] }

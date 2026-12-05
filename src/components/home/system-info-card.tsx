@@ -23,6 +23,7 @@ import { useVerge } from '@/hooks/use-verge'
 import { getSystemInfo } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import { useQuery } from '@/services/query-client'
+import { StatusPill } from '@/ui/workbench'
 import { version as appVersion } from '@root/package.json'
 
 import { EnhancedCard } from './enhanced-card'
@@ -247,14 +248,26 @@ export const SystemInfoCard = () => {
           <Typography variant="body2" color="text.secondary">
             {t('home.components.systemInfo.fields.runningMode')}
           </Typography>
-          <Typography
-            variant="body2"
-            onClick={handleRunningModeClick}
-            sx={{ ...runningModeStyle, fontWeight: 'medium' }}
-          >
-            {getModeIcon()}
-            {getModeText()}
-          </Typography>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+            <Typography
+              variant="body2"
+              onClick={handleRunningModeClick}
+              sx={{ ...runningModeStyle, fontWeight: 'medium' }}
+            >
+              {getModeIcon()}
+              {getModeText()}
+            </Typography>
+            {isSidecarMode && (
+              <StatusPill
+                tone="warning"
+                size="xs"
+                label={t(
+                  'settings.sections.proxyControl.actions.installService',
+                )}
+                onClick={handleRunningModeClick}
+              />
+            )}
+          </Stack>
         </Stack>
         <Divider />
         <Stack direction="row" sx={{ justifyContent: 'space-between' }}>

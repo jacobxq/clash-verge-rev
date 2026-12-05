@@ -42,7 +42,8 @@ macro_rules! select_field {
     };
     ($effects:ident, $field:ident, Tun) => {
         select_field!($effects, $field, [ClashConfig, TrayMenu, TrayTooltip, TrayIcon]);
-        #[cfg(target_os = "linux")]
+        // The core only brings the TUN device up when it starts with `tun.enable`; an in-place
+        // reload leaves the device down, so enabling TUN has to replace the core.
         if *$field == Some(true) { $effects.before_commit.insert(Effect::RestartCore); }
     };
 }
@@ -84,8 +85,10 @@ verge_registry! {
     sysproxy_tray_icon => [TrayIcon];
     tun_tray_icon => [TrayIcon];
     enable_tun_mode => Tun;
-    enable_app_proxy => [ClashConfig];
     app_proxy_apps => [ClashConfig];
+    app_proxy_domains => [ClashConfig];
+    app_proxy_processes => [ClashConfig];
+    app_proxy_direct => [ClashConfig];
     enable_auto_launch => [Autostart];
     enable_silent_start => NoEffect;
     enable_system_proxy => [SystemProxy, TrayMenu, TrayTooltip, TrayIcon];
@@ -242,23 +245,10 @@ mod tests {
         }
 
         let tun = verge_patch(|p| p.enable_tun_mode = Some(true));
-        #[cfg(target_os = "linux")]
         assert_eq!(
             verge_effects(&tun).before_commit,
             [
                 Effect::RestartCore,
-                Effect::ClashConfig,
-                Effect::TrayIcon,
-                Effect::TrayMenu,
-                Effect::TrayTooltip,
-            ]
-            .into_iter()
-            .collect::<Effects>()
-        );
-        #[cfg(not(target_os = "linux"))]
-        assert_eq!(
-            verge_effects(&tun).before_commit,
-            [
                 Effect::ClashConfig,
                 Effect::TrayIcon,
                 Effect::TrayMenu,

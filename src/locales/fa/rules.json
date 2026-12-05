@@ -8,7 +8,23 @@
         "update": "به‌روزرسانی"
       }
     },
-    "title": "قوانین"
+    "title": "قوانین",
+    "tabs": {
+      "domains": "Website Whitelist",
+      "apps": "Selected Apps",
+      "effective": "Effective Rules"
+    },
+    "fields": {
+      "addDomainPlaceholder": "Enter domain(s), e.g. openai.com or comma/space-separated",
+      "searchDomains": "Search website whitelist"
+    },
+    "actions": {
+      "resetDefaults": "Reset Defaults"
+    },
+    "messages": {
+      "updated": "Proxy rules updated",
+      "resetDone": "Default website whitelist restored"
+    }
   },
   "feedback": {
     "notifications": {

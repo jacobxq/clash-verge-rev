@@ -22,7 +22,7 @@ use crate::{
     constants,
     utils::tmpl,
 };
-use anyhow::{Context as _, Result};
+use anyhow::{Context as _, Result, bail};
 use clash_verge_logging::{Type, logging};
 use parking_lot::Mutex;
 use serde_yaml_ng::{Mapping, Sequence, Value};
@@ -37,8 +37,10 @@ type ResultLog = Vec<(String, String)>;
 struct ConfigValues {
     clash_config: Mapping,
     enable_tun: bool,
-    enable_app_proxy: bool,
     app_proxy_apps: Vec<AppProxyApp>,
+    app_proxy_domains: Vec<String>,
+    app_proxy_processes: Vec<String>,
+    app_proxy_direct: Vec<String>,
     enable_builtin: bool,
     socks_enabled: bool,
     http_enabled: bool,
@@ -126,8 +128,10 @@ async fn get_config_values(profile_uid: &str) -> ConfigValues {
     let verge_arc = verge.latest_arc();
     let IVerge {
         ref enable_tun_mode,
-        ref enable_app_proxy,
         ref app_proxy_apps,
+        ref app_proxy_domains,
+        ref app_proxy_processes,
+        ref app_proxy_direct,
         ref enable_builtin_enhanced,
         ref verge_socks_enabled,
         ref verge_http_enabled,
@@ -146,23 +150,12 @@ async fn get_config_values(profile_uid: &str) -> ConfigValues {
         dns_settings.enabled,
     );
 
-    let enable_app_proxy = enable_app_proxy.unwrap_or(false);
-    let mut app_proxy_apps = app_proxy_apps.clone().unwrap_or_default();
-
-    // Entries saved before app paths were tracked still need path-based rules: Electron
-    // apps route traffic through child processes whose names differ from the bundle name.
-    if enable_app_proxy
-        && app_proxy_apps.iter().any(|app| app.path.is_empty())
-        && let Ok(installed) = crate::cmd::get_installed_apps().await
-    {
-        for app in app_proxy_apps.iter_mut().filter(|app| app.path.is_empty()) {
-            if let Some(found) = installed.iter().find(|item| {
-                item.process.eq_ignore_ascii_case(&app.process) || item.name.eq_ignore_ascii_case(&app.name)
-            }) {
-                app.path = found.path.clone().into();
-            }
-        }
-    }
+    let app_proxy_apps = app_proxy_apps.clone().unwrap_or_default();
+    let app_proxy_domains = app_proxy_domains
+        .clone()
+        .unwrap_or_else(crate::config::default_proxy_domains);
+    let app_proxy_processes = app_proxy_processes.clone().unwrap_or_default();
+    let app_proxy_direct = app_proxy_direct.clone().unwrap_or_default();
 
     #[cfg(not(target_os = "windows"))]
     let redir_enabled = verge_arc.verge_redir_enabled.unwrap_or(false);
@@ -176,8 +169,10 @@ async fn get_config_values(profile_uid: &str) -> ConfigValues {
     ConfigValues {
         clash_config,
         enable_tun,
-        enable_app_proxy,
         app_proxy_apps,
+        app_proxy_domains,
+        app_proxy_processes,
+        app_proxy_direct,
         enable_builtin,
         socks_enabled,
         http_enabled,
@@ -867,10 +862,26 @@ async fn apply_dns_settings(config: Mapping, enable_dns_settings: bool) -> (Mapp
     (config, Mapping::new())
 }
 
+const LAN_DIRECT_IPV4_CIDRS: &[&str] = &[
+    "127.0.0.0/8",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "169.254.0.0/16",
+];
+
+const LAN_DIRECT_IPV6_CIDRS: &[&str] = &["::1/128", "fc00::/7", "fe80::/10"];
+
 fn is_non_proxy_policy(policy: &str) -> bool {
     let policy = policy.trim();
     let upper = policy.to_ascii_uppercase();
-    upper == "DIRECT" || upper.starts_with("DIRECT-") || upper == "REJECT" || upper.starts_with("REJECT-")
+    upper == "DIRECT"
+        || upper.starts_with("DIRECT-")
+        || upper == "REJECT"
+        || upper.starts_with("REJECT-")
+        || upper == "PASS"
+        || upper == "PASS-RULE"
+        || upper == "COMPATIBLE"
 }
 
 fn regex_escape(value: &str) -> std::string::String {
@@ -891,137 +902,142 @@ fn is_usable_proxy_policy(policy: &str) -> bool {
     !policy.is_empty() && !policy.contains(',') && !is_non_proxy_policy(policy)
 }
 
-fn rule_policy(rule: &str) -> Option<&str> {
-    let parts: Vec<&str> = rule.split(',').map(str::trim).collect();
-    let policy_index = if parts.first().is_some_and(|kind| kind.eq_ignore_ascii_case("MATCH")) {
-        1
-    } else {
-        2
-    };
-    parts
-        .get(policy_index)
-        .copied()
-        .filter(|policy| is_usable_proxy_policy(policy))
-}
-
-fn proxy_policy_from_rules(config: &Mapping) -> Option<std::string::String> {
+/// The subscription's own default outbound, taken from its last `MATCH` rule. Selected apps
+/// and whitelisted domains follow it, so they use the subscription's groups and whichever
+/// node the user picked there.
+fn subscription_default_policy(config: &Mapping) -> Option<std::string::String> {
     let rules = config.get("rules")?.as_sequence()?;
+    rules.iter().rev().filter_map(Value::as_str).find_map(|rule| {
+        let mut parts = rule.split(',').map(str::trim);
+        if !parts.next()?.eq_ignore_ascii_case("MATCH") {
+            return None;
+        }
+        let policy = parts.next()?;
+        is_usable_proxy_policy(policy).then(|| policy.to_owned())
+    })
+}
 
-    // MATCH is the subscription's default outbound. It usually points to the user's main
-    // select group (for example "节点选择"), so it follows the node selected in the UI.
-    // Picking the first proxy rule instead can choose a url-test group like "自动选择"
-    // and silently ignore the manually selected node.
-    for rule in rules.iter().filter_map(Value::as_str) {
-        let is_match = rule
-            .split(',')
-            .next()
-            .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("MATCH"));
-        if is_match && let Some(policy) = rule_policy(rule) {
-            return Some(policy.to_owned());
+fn normalize_proxy_domain(raw: &str) -> Option<std::string::String> {
+    let mut domain = raw.trim();
+    if let Some(rest) = domain
+        .strip_prefix("https://")
+        .or_else(|| domain.strip_prefix("HTTPS://"))
+        .or_else(|| domain.strip_prefix("http://"))
+        .or_else(|| domain.strip_prefix("HTTP://"))
+    {
+        domain = rest;
+    } else if let Some(pos) = domain.find("://") {
+        let scheme = &domain[..pos];
+        if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") {
+            domain = &domain[pos + 3..];
         }
     }
 
-    // Fallback for subscriptions without a MATCH proxy rule: prefer the policy used by
-    // most rules, which is more likely to be the main group than a one-off proxy rule.
-    let mut counts: HashMap<std::string::String, usize> = HashMap::new();
-    let mut best: Option<(std::string::String, usize)> = None;
-    for rule in rules.iter().filter_map(Value::as_str) {
-        let Some(policy) = rule_policy(rule) else {
-            continue;
-        };
-        let current = {
-            let count = counts.entry(policy.to_owned()).or_insert(0);
-            *count += 1;
-            *count
-        };
-        if best.as_ref().is_none_or(|(_, best_count)| current > *best_count) {
-            best = Some((policy.to_owned(), current));
+    if let Some((host, _)) = domain.split_once('/') {
+        domain = host;
+    }
+    if let Some((host, _)) = domain.split_once(':') {
+        domain = host;
+    }
+
+    loop {
+        if let Some(rest) = domain.strip_prefix("*.") {
+            domain = rest;
+        } else if let Some(rest) = domain.strip_prefix('.') {
+            domain = rest;
+        } else {
+            break;
         }
     }
 
-    best.map(|(policy, _)| policy)
+    let domain = domain.trim().to_ascii_lowercase();
+    if domain.is_empty() || domain.contains(',') || domain.chars().any(char::is_whitespace) {
+        return None;
+    }
+    Some(domain)
 }
 
-fn proxy_policy_from_groups(config: &Mapping) -> Option<std::string::String> {
-    let groups = config.get("proxy-groups")?.as_sequence()?;
-    for group in groups.iter().filter_map(Value::as_mapping) {
-        let Some(name) = group.get("name").and_then(Value::as_str) else {
-            continue;
-        };
-        if !is_usable_proxy_policy(name) {
-            continue;
-        }
-        let has_members = ["proxies", "use"].iter().any(|key| {
-            group
-                .get(*key)
-                .and_then(Value::as_sequence)
-                .is_some_and(|members| members.iter().filter_map(Value::as_str).any(is_usable_proxy_policy))
-        });
-        if has_members {
-            return Some(name.to_owned());
+fn proxy_domain_rule(domain: &str, policy: &str) -> std::string::String {
+    if let Some(stem) = domain.strip_suffix(".com")
+        && !stem.is_empty()
+    {
+        let escaped_stem = regex_escape(stem);
+        return format!("DOMAIN-REGEX,(?i)(^|\\.){escaped_stem}\\.(com(\\.[a-z]{{2}})?|co\\.[a-z]{{2}})$,{policy}");
+    }
+
+    for tld in ["net", "org"] {
+        let suffix = format!(".{tld}");
+        if let Some(stem) = domain.strip_suffix(&suffix)
+            && !stem.is_empty()
+        {
+            let escaped_stem = regex_escape(stem);
+            return format!("DOMAIN-REGEX,(?i)(^|\\.){escaped_stem}\\.{tld}(\\.[a-z]{{2}})?$,{policy}");
         }
     }
-    None
+
+    format!("DOMAIN-SUFFIX,{domain},{policy}")
 }
 
-fn proxy_policy_from_proxies(config: &Mapping) -> Option<std::string::String> {
-    config
-        .get("proxies")?
-        .as_sequence()?
-        .iter()
-        .filter_map(Value::as_str)
-        .find(|name| is_usable_proxy_policy(name))
-        .map(str::to_owned)
+/// A forced-direct entry: an address range when it parses as one, otherwise a domain.
+fn direct_entry_rule(raw: &str) -> Option<std::string::String> {
+    let entry = raw.trim();
+    if entry.is_empty() || entry.contains(',') || entry.chars().any(char::is_whitespace) {
+        return None;
+    }
+
+    let address = entry.split('/').next().unwrap_or(entry);
+    if address.parse::<std::net::Ipv4Addr>().is_ok() {
+        // No `no-resolve`: fake-ip connections only reach an address rule after the core
+        // resolves the domain, which is what makes "this IP stays direct" hold.
+        return Some(format!("IP-CIDR,{entry},DIRECT"));
+    }
+    if address.parse::<std::net::Ipv6Addr>().is_ok() {
+        return Some(format!("IP-CIDR6,{entry},DIRECT"));
+    }
+
+    normalize_proxy_domain(entry).map(|domain| format!("DOMAIN-SUFFIX,{domain},DIRECT"))
 }
 
-/// Find a policy name that actually exists in the generated config.
-fn pick_proxy_policy(config: &Mapping) -> Option<std::string::String> {
-    proxy_policy_from_rules(config)
-        .or_else(|| proxy_policy_from_groups(config))
-        .or_else(|| proxy_policy_from_proxies(config))
-}
-
-/// Rewrite a subscription rule so it cannot send non-selected apps through a proxy.
-fn force_rule_direct(rule: &mut std::string::String) {
-    let parts: Vec<&str> = rule.split(',').map(str::trim).collect();
-    let policy_index = if parts.first().is_some_and(|kind| kind.eq_ignore_ascii_case("MATCH")) {
-        1
-    } else {
-        2
+/// Put the app proxy rules in front of the subscription's own rules and keep everything the
+/// subscription configured: forced-direct entries -> DIRECT, LAN -> DIRECT, selected apps,
+/// processes and whitelisted domains -> the subscription's default policy, then the
+/// subscription rules unchanged.
+fn apply_app_proxy_rules(
+    mut config: Mapping,
+    apps: &[AppProxyApp],
+    proxy_domains: &[String],
+    proxy_processes: &[String],
+    direct_entries: &[String],
+) -> Result<Mapping> {
+    let Some(proxy_policy) = subscription_default_policy(&config) else {
+        bail!("the subscription has no MATCH rule pointing at a proxy group, so selected apps and whitelisted domains have no outbound to follow");
     };
+    let proxy_policy = proxy_policy.as_str();
 
-    if parts.len() <= policy_index || is_non_proxy_policy(parts[policy_index]) {
-        return;
+    let mut rules = Sequence::new();
+
+    let mut seen_direct = HashSet::new();
+    for raw_entry in direct_entries {
+        if let Some(rule) = direct_entry_rule(raw_entry)
+            && seen_direct.insert(rule.clone())
+        {
+            rules.push(Value::String(rule));
+        }
     }
 
-    let mut rewritten = parts[..policy_index].join(",");
-    rewritten.push_str(",DIRECT");
-    if parts.len() > policy_index + 1 {
-        rewritten.push(',');
-        rewritten.push_str(&parts[policy_index + 1..].join(","));
+    for cidr in LAN_DIRECT_IPV4_CIDRS {
+        rules.push(Value::String(format!("IP-CIDR,{cidr},DIRECT,no-resolve")));
     }
-    *rule = rewritten;
-}
-
-/// Process rules must be prepended so they win over domain rules from the subscription.
-fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp]) -> Mapping {
-    if !enabled {
-        return config;
+    for cidr in LAN_DIRECT_IPV6_CIDRS {
+        rules.push(Value::String(format!("IP-CIDR6,{cidr},DIRECT,no-resolve")));
     }
 
-    // Mihomo validates that every rule policy exists. Subscriptions rarely define a policy
-    // literally named "PROXY", so reuse one of their real proxy groups instead.
-    let Some(proxy_policy) = pick_proxy_policy(&config) else {
-        return config;
-    };
-
-    let mut injected = Sequence::new();
     for app in apps.iter().filter(|app| app.enabled) {
-        let path = app.path.trim();
+        let path = app.path.trim().trim_end_matches('/');
         if !path.is_empty() && !path.contains(',') {
             let escaped = regex_escape(path);
-            injected.push(Value::String(format!(
-                "PROCESS-PATH-REGEX,(?i)^{escaped},{proxy_policy}"
+            rules.push(Value::String(format!(
+                "PROCESS-PATH-REGEX,(?i)^{escaped}/,{proxy_policy}"
             )));
             continue;
         }
@@ -1032,31 +1048,44 @@ fn apply_app_proxy_rules(mut config: Mapping, enabled: bool, apps: &[AppProxyApp
         }
         let escaped = regex_escape(process);
         // No trailing anchor: Electron helpers append suffixes to the bundle process name.
-        injected.push(Value::String(format!(
+        rules.push(Value::String(format!(
             "PROCESS-NAME-REGEX,(?i)^{escaped},{proxy_policy}"
         )));
     }
 
-    if !injected.is_empty() {
-        if !config.contains_key("rules") {
-            config.insert("rules".into(), Value::Sequence(Sequence::new()));
+    // Selected apps reach the network through processes outside their bundle, such as
+    // `git-remote-https` or WebKit's networking process; those need their own rules.
+    let mut seen_processes = HashSet::new();
+    for raw_process in proxy_processes {
+        let process = raw_process.trim();
+        if process.is_empty() || process.contains(',') {
+            continue;
         }
-        if let Some(Value::Sequence(existing)) = config.get_mut("rules") {
-            // Keep the subscription rule matchers, but disable every proxy policy. Only the
-            // process rules injected above should be allowed to choose a proxy in this mode.
-            for rule in existing.iter_mut() {
-                if let Value::String(raw) = rule {
-                    force_rule_direct(raw);
-                }
-            }
-            let mut merged = injected;
-            merged.append(existing);
-            *existing = merged;
+        if !seen_processes.insert(process.to_ascii_lowercase()) {
+            continue;
+        }
+        let escaped = regex_escape(process);
+        rules.push(Value::String(format!(
+            "PROCESS-NAME-REGEX,(?i)^{escaped},{proxy_policy}"
+        )));
+    }
+
+    let mut seen_domains = HashSet::new();
+    for raw_domain in proxy_domains {
+        if let Some(domain) = normalize_proxy_domain(raw_domain)
+            && seen_domains.insert(domain.clone())
+        {
+            rules.push(Value::String(proxy_domain_rule(&domain, proxy_policy)));
         }
     }
 
+    if let Some(Value::Sequence(subscription_rules)) = config.get("rules") {
+        rules.extend(subscription_rules.clone());
+    }
+
+    config.insert("rules".into(), Value::Sequence(rules));
     config.insert("find-process-mode".into(), Value::String("always".into()));
-    config
+    Ok(config)
 }
 
 /// Returns the enhanced profile, its original keys, script logs, and DNS override decision.
@@ -1068,8 +1097,10 @@ pub async fn enhance(
     let ConfigValues {
         clash_config,
         enable_tun,
-        enable_app_proxy,
         app_proxy_apps,
+        app_proxy_domains,
+        app_proxy_processes,
+        app_proxy_direct,
         enable_builtin,
         socks_enabled,
         http_enabled,
@@ -1148,7 +1179,13 @@ pub async fn enhance(
 
     notify_discarded_keys(authoritative.overridden(&authoritative.fingerprints, &authoritative.current(&config)));
     let config = authoritative.enforce(config);
-    let config = apply_app_proxy_rules(config, enable_app_proxy, &app_proxy_apps);
+    let config = apply_app_proxy_rules(
+        config,
+        &app_proxy_apps,
+        &app_proxy_domains,
+        &app_proxy_processes,
+        &app_proxy_direct,
+    )?;
     let config = ensure_tun_default_mtu(config);
     let config = ensure_lan_bind_address(config);
 
@@ -2119,9 +2156,11 @@ proxy-groups:
 }
 
 #[cfg(test)]
+#[cfg(test)]
 #[allow(clippy::expect_used, clippy::panic, reason = "tests assert by panicking")]
 mod app_proxy_rule_tests {
-    use super::{AppProxyApp, Mapping, Value, apply_app_proxy_rules};
+    use super::{AppProxyApp, Mapping, Value, apply_app_proxy_rules, normalize_proxy_domain};
+    use tristr::alias::String;
 
     fn app(process: &str) -> AppProxyApp {
         AppProxyApp {
@@ -2140,162 +2179,152 @@ mod app_proxy_rule_tests {
         }
     }
 
-    #[test]
-    fn only_selected_process_keeps_a_proxy_policy() {
-        let config_str = r"
-rules:
-  - DOMAIN-SUFFIX,example.com,节点选择
-  - MATCH,节点选择
-  - DOMAIN,ads.example,REJECT
-  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-";
-        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
-        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
-
-        let rules = config
+    fn rule_strings(config: &Mapping) -> Vec<&str> {
+        config
             .get("rules")
             .and_then(|v| v.as_sequence())
-            .expect("rules should be a sequence");
-        let rules: Vec<&str> = rules.iter().filter_map(|rule| rule.as_str()).collect();
-
-        assert_eq!(rules[0], "PROCESS-NAME-REGEX,(?i)^Safari,节点选择");
-        assert_eq!(rules[1], "DOMAIN-SUFFIX,example.com,DIRECT");
-        assert_eq!(rules[2], "MATCH,DIRECT");
-        assert_eq!(rules[3], "DOMAIN,ads.example,REJECT");
-        assert_eq!(rules[4], "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve");
-        assert_eq!(config.get("find-process-mode").and_then(Value::as_str), Some("always"));
+            .expect("rules should be a sequence")
+            .iter()
+            .filter_map(|rule| rule.as_str())
+            .collect()
     }
 
-    #[test]
-    fn uses_app_path_to_cover_electron_child_processes() {
-        let config_str = r"
-rules:
-  - MATCH,节点选择
-";
-        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
-        let config = apply_app_proxy_rules(
-            config,
-            true,
-            &[app_with_path("Antigravity", "/Applications/Antigravity.app")],
-        );
-
-        let rules = config
-            .get("rules")
-            .and_then(|v| v.as_sequence())
-            .expect("rules should be a sequence");
-        assert_eq!(
-            rules[0].as_str(),
-            Some("PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app,节点选择")
-        );
-        assert_eq!(rules[1].as_str(), Some("MATCH,DIRECT"));
-    }
-
-    #[test]
-    fn prefers_match_policy_over_the_first_proxy_rule() {
-        let config_str = r"
-rules:
-  - DOMAIN-KEYWORD,mojie,自动选择
-  - DOMAIN-SUFFIX,example.com,节点选择
-  - MATCH,节点选择
-";
-        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
-        let config = apply_app_proxy_rules(
-            config,
-            true,
-            &[app_with_path("Antigravity", "/Applications/Antigravity.app")],
-        );
-
-        let rules = config
-            .get("rules")
-            .and_then(|v| v.as_sequence())
-            .expect("rules should be a sequence");
-        assert_eq!(
-            rules[0].as_str(),
-            Some("PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app,节点选择")
-        );
-        assert_eq!(rules[3].as_str(), Some("MATCH,DIRECT"));
-    }
-
-    #[test]
-    fn prefers_the_most_common_policy_without_a_match_rule() {
-        let config_str = r"
-rules:
-  - DOMAIN-KEYWORD,mojie,自动选择
-  - DOMAIN-SUFFIX,example.com,节点选择
-  - DOMAIN-SUFFIX,example.org,节点选择
-";
-        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
-        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
-
-        let rules = config
-            .get("rules")
-            .and_then(|v| v.as_sequence())
-            .expect("rules should be a sequence");
-        assert_eq!(rules[0].as_str(), Some("PROCESS-NAME-REGEX,(?i)^Safari,节点选择"));
-    }
-
-    #[test]
-    fn uses_a_real_proxy_group_when_rules_have_no_proxy_policy() {
-        let config_str = r"
-rules:
-  - MATCH,DIRECT
+    const SUBSCRIPTION: &str = r"
+sub-rules:
+  sub:
+    - DOMAIN,sub.example,节点选择
+rule-providers:
+  gfw:
+    type: http
+    url: https://example.com/gfw.yaml
 proxy-groups:
   - name: 节点选择
     type: select
     proxies:
-      - DIRECT
+      - 自动选择
+      - 节点A
+  - name: 自动选择
+    type: url-test
+    proxies:
       - 节点A
 proxies:
   - name: 节点A
     type: ss
-    server: example.com
-    port: 8388
-    cipher: aes-256-gcm
-    password: secret
-";
-        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
-        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
-
-        let rules = config
-            .get("rules")
-            .and_then(|v| v.as_sequence())
-            .expect("rules should be a sequence");
-        assert_eq!(rules[0].as_str(), Some("PROCESS-NAME-REGEX,(?i)^Safari,节点选择"));
-        assert_eq!(rules[1].as_str(), Some("MATCH,DIRECT"));
-    }
-
-    #[test]
-    fn disabled_app_proxy_does_not_rewrite_rules() {
-        let config_str = r"
 rules:
+  - DOMAIN-SUFFIX,noise.example,节点选择
+  - GEOIP,CN,DIRECT,no-resolve
   - MATCH,节点选择
 ";
-        let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
-        let config = apply_app_proxy_rules(config, false, &[app("Safari")]);
 
-        let rules = config
-            .get("rules")
-            .and_then(|v| v.as_sequence())
-            .expect("rules should be a sequence");
-        assert_eq!(rules[0].as_str(), Some("MATCH,节点选择"));
-        assert_eq!(config.get("find-process-mode"), None);
+    #[test]
+    fn keeps_subscription_rules_groups_and_providers_behind_the_app_proxy_rules() {
+        let config: Mapping = serde_yaml_ng::from_str(SUBSCRIPTION).expect("Failed to parse test yaml");
+        let domains: Vec<String> = vec!["google.com".into(), "https://GOOGLE.com/path".into()];
+        let config = apply_app_proxy_rules(
+            config,
+            &[app_with_path("Antigravity", "/Applications/Antigravity.app")],
+            &domains,
+            &[],
+            &[],
+        )
+        .expect("subscription has a usable MATCH policy");
+
+        // Nothing the subscription configured is dropped.
+        assert!(config.contains_key("sub-rules"));
+        assert!(config.contains_key("rule-providers"));
+        assert_eq!(
+            config.get("proxy-groups").and_then(Value::as_sequence).map(|groups| groups.len()),
+            Some(2)
+        );
+        assert_eq!(config.get("find-process-mode").and_then(Value::as_str), Some("always"));
+
+        let rules = rule_strings(&config);
+        assert_eq!(rules[0], "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve");
+        assert_eq!(rules[8], "PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app/,节点选择");
+        assert_eq!(
+            rules[9],
+            r"DOMAIN-REGEX,(?i)(^|\.)google\.(com(\.[a-z]{2})?|co\.[a-z]{2})$,节点选择"
+        );
+        // The subscription's own rules follow unchanged, MATCH included.
+        assert_eq!(rules[10], "DOMAIN-SUFFIX,noise.example,节点选择");
+        assert_eq!(rules[11], "GEOIP,CN,DIRECT,no-resolve");
+        assert_eq!(rules.last().copied(), Some("MATCH,节点选择"));
+        assert_eq!(rules.len(), 13);
     }
 
     #[test]
-    fn skips_injection_when_no_proxy_policy_exists() {
+    fn forced_direct_entries_come_before_every_other_rule() {
+        let config: Mapping = serde_yaml_ng::from_str(SUBSCRIPTION).expect("Failed to parse test yaml");
+        let direct: Vec<String> = vec![
+            "bilibili.com".into(),
+            " 1.2.3.4 ".into(),
+            "2001:db8::/32".into(),
+            "".into(),
+            "bad,entry".into(),
+        ];
+        let config = apply_app_proxy_rules(config, &[app("Safari")], &["google.com".into()], &[], &direct)
+            .expect("subscription has a usable MATCH policy");
+
+        let rules = rule_strings(&config);
+        assert_eq!(rules[0], "DOMAIN-SUFFIX,bilibili.com,DIRECT");
+        assert_eq!(rules[1], "IP-CIDR,1.2.3.4,DIRECT");
+        assert_eq!(rules[2], "IP-CIDR6,2001:db8::/32,DIRECT");
+        // LAN, apps and the whitelist all sit behind the override.
+        assert_eq!(rules[3], "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve");
+        assert_eq!(rules[11], "PROCESS-NAME-REGEX,(?i)^Safari,节点选择");
+    }
+
+    #[test]
+    fn routes_selected_processes_that_run_outside_the_app_bundle() {
+        let config: Mapping = serde_yaml_ng::from_str(SUBSCRIPTION).expect("Failed to parse test yaml");
+        let processes: Vec<String> = vec![
+            "git".into(),
+            " node ".into(),
+            "".into(),
+            "bad,name".into(),
+            "GIT".into(),
+        ];
+        let config = apply_app_proxy_rules(
+            config,
+            &[app_with_path("Antigravity", "/Applications/Antigravity.app")],
+            &[],
+            &processes,
+            &[],
+        )
+        .expect("subscription has a usable MATCH policy");
+
+        let rules = rule_strings(&config);
+        assert_eq!(rules[8], "PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app/,节点选择");
+        assert_eq!(rules[9], "PROCESS-NAME-REGEX,(?i)^git,节点选择");
+        assert_eq!(rules[10], "PROCESS-NAME-REGEX,(?i)^node,节点选择");
+        // Blank, comma-bearing and case-duplicate entries never reach the core.
+        assert_eq!(rules[11], "DOMAIN-SUFFIX,noise.example,节点选择");
+    }
+
+    #[test]
+    fn reports_a_subscription_without_a_usable_default_policy() {
         let config_str = r"
+proxies:
+  - name: 节点A
+    type: ss
 rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
   - MATCH,DIRECT
 ";
         let config: Mapping = serde_yaml_ng::from_str(config_str).expect("Failed to parse test yaml");
-        let config = apply_app_proxy_rules(config, true, &[app("Safari")]);
+        let error = apply_app_proxy_rules(config, &[app("Safari")], &[], &[], &[])
+            .expect_err("a subscription defaulting to DIRECT has no proxy group to follow");
+        assert!(error.to_string().contains("MATCH"));
+    }
 
-        let rules = config
-            .get("rules")
-            .and_then(|v| v.as_sequence())
-            .expect("rules should be a sequence");
-        assert_eq!(rules.len(), 1);
-        assert_eq!(rules[0].as_str(), Some("MATCH,DIRECT"));
-        assert_eq!(config.get("find-process-mode"), None);
+    #[test]
+    fn normalizes_and_validates_custom_domains() {
+        assert_eq!(
+            normalize_proxy_domain("  HTTPS://Sub.Example.COM:443/a/b "),
+            Some("sub.example.com".to_owned())
+        );
+        assert_eq!(normalize_proxy_domain("*.openai.com"), Some("openai.com".to_owned()));
+        assert_eq!(normalize_proxy_domain("bad,domain.com"), None);
+        assert_eq!(normalize_proxy_domain("   "), None);
     }
 }

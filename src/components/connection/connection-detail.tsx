@@ -1,11 +1,12 @@
-import { Box, Button, Snackbar, useTheme } from '@mui/material'
+import { Box, Button, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import dayjs from 'dayjs'
-import { useCallback, useImperativeHandle, useState, type Ref } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { closeConnection } from 'tauri-plugin-mihomo-api'
 
 import { useProfiles } from '@/hooks/use-profiles'
+import { SegmentedControl, type SegmentedOption } from '@/ui/workbench'
 import parseTraffic from '@/utils/parse-traffic'
 
 import {
@@ -17,128 +18,19 @@ import {
   type ConnectionRuleTarget,
 } from './connection-rule-dialog'
 
-export interface ConnectionDetailRef {
-  open: (
-    detail: IConnectionsItem,
-    closed: boolean,
-    preferredKind?: ConnectionRuleKind,
-  ) => void
-  close: () => void
-}
-
-export function ConnectionDetail({ ref }: { ref?: Ref<ConnectionDetailRef> }) {
-  const [open, setOpen] = useState(false)
-  const [detail, setDetail] = useState<IConnectionsItem | null>(null)
-  const [closed, setClosed] = useState(false)
-  const [preferredKind, setPreferredKind] =
-    useState<ConnectionRuleKind>('domain')
-  const theme = useTheme()
-  const [ruleTarget, setRuleTarget] = useState<ConnectionRuleTarget | null>(
-    null,
-  )
-
-  const onClose = useCallback(() => {
-    setOpen(false)
-    setDetail(null)
-    setClosed(false)
-  }, [])
-
-  useImperativeHandle(ref, () => ({
-    open: (
-      detail: IConnectionsItem,
-      closed: boolean,
-      preferredKind = 'domain',
-    ) => {
-      if (open) return
-      setOpen(true)
-      setDetail(detail)
-      setClosed(closed)
-      setPreferredKind(preferredKind)
-    },
-    close: onClose,
-  }))
-
-  return (
-    <>
-      <Snackbar
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        open={open}
-        onClose={onClose}
-        sx={{
-          '.MuiSnackbarContent-root': {
-            width: '520px',
-            maxWidth: 'calc(100vw - 32px)',
-            boxSizing: 'border-box',
-            maxHeight: '480px',
-            overflowY: 'auto',
-            backgroundColor: theme.palette.background.paper,
-            color: theme.palette.text.primary,
-          },
-          '.MuiSnackbarContent-message': { width: '100%', minWidth: 0 },
-        }}
-        message={
-          detail ? (
-            <InnerConnectionDetail
-              data={detail}
-              closed={closed}
-              preferredKind={preferredKind}
-              onClose={onClose}
-              onAddRule={(target) => {
-                setRuleTarget(target)
-                onClose()
-              }}
-            />
-          ) : null
-        }
-      />
-      {ruleTarget && (
-        <ConnectionRuleDialog
-          target={ruleTarget}
-          onClose={() => setRuleTarget(null)}
-        />
-      )}
-    </>
-  )
-}
-
-interface InnerProps {
-  data: IConnectionsItem
-  closed: boolean
-  preferredKind: ConnectionRuleKind
-  onClose?: () => void
-  onAddRule: (target: ConnectionRuleTarget) => void
-}
-
-const InnerConnectionDetail = ({
-  data,
-  closed,
-  preferredKind,
-  onClose,
-  onAddRule,
-}: InnerProps) => {
+function useConnectionMetadataFields(data: IConnectionsItem) {
   const { t } = useTranslation()
-  const { current } = useProfiles()
   const { metadata, rulePayload } = data
-  const targets = getConnectionRuleTargets(metadata)
-  const canAddRule = Boolean(
-    current?.uid &&
-      current.option?.rules &&
-      (targets.domain ||
-        targets.process ||
-        targets.source ||
-        targets.destination),
-  )
-  const theme = useTheme()
   const chains = [...data.chains].reverse().join(' / ')
   const rule = rulePayload ? `${data.rule}(${rulePayload})` : data.rule
   const hostAddress =
     metadata.host || metadata.destinationIP || metadata.remoteDestination
   const host = `${hostAddress}:${metadata.destinationPort}`
-  const Destination = metadata.destinationIP
+  const destination = metadata.destinationIP
     ? metadata.destinationIP
     : metadata.remoteDestination
 
-  const information = [
+  return [
     { label: t('connections.components.fields.host'), value: host },
     {
       label: t('shared.labels.downloaded'),
@@ -175,7 +67,7 @@ const InnerConnectionDetail = ({
     },
     {
       label: t('connections.components.fields.destination'),
-      value: Destination,
+      value: destination,
     },
     {
       label: t('connections.components.fields.destinationPort'),
@@ -186,81 +78,196 @@ const InnerConnectionDetail = ({
       value: `${metadata.type}(${metadata.network})`,
     },
   ]
+}
+
+export interface ConnectionInspectorPanelProps {
+  data: IConnectionsItem
+  closed: boolean
+  preferredKind: ConnectionRuleKind
+  tab: 'detail' | 'rule'
+  onTabChange: (tab: 'detail' | 'rule') => void
+  onSavingChange: (saving: boolean) => void
+  onClose: () => void
+}
+
+export function ConnectionInspectorPanel({
+  data,
+  closed,
+  preferredKind,
+  tab,
+  onTabChange,
+  onSavingChange,
+  onClose,
+}: ConnectionInspectorPanelProps) {
+  const { t } = useTranslation()
+  const { current } = useProfiles()
+  const [saving, setSaving] = useState(false)
+  const information = useConnectionMetadataFields(data)
+  const { metadata } = data
+  const targets = getConnectionRuleTargets(metadata)
+  const canAddRule = Boolean(
+    current?.uid &&
+      current.option?.rules &&
+      (targets.domain ||
+        targets.process ||
+        targets.source ||
+        targets.destination),
+  )
+
+  const ruleTarget: ConnectionRuleTarget | null =
+    canAddRule && current?.uid && current.option?.rules
+      ? {
+          metadata: { ...metadata },
+          profileUid: current.uid,
+          profileName: current.name || current.uid,
+          rulesUid: current.option.rules,
+          preferredKind,
+        }
+      : null
 
   const onDelete = useLockFn(async () => closeConnection(data.id))
+
+  const handleSavingChange = useCallback(
+    (nextSaving: boolean) => {
+      setSaving(nextSaving)
+      onSavingChange(nextSaving)
+    },
+    [onSavingChange],
+  )
+
+  const tabOptions = useMemo<SegmentedOption<'detail' | 'rule'>[]>(
+    () => [
+      {
+        value: 'detail',
+        label: t('shared.actions.showDetails'),
+        disabled: saving,
+      },
+      {
+        value: 'rule',
+        label: t('connections.ruleDialog.entry'),
+        disabled: !canAddRule,
+      },
+    ],
+    [canAddRule, saving, t],
+  )
 
   return (
     <Box
       sx={{
-        width: '100%',
-        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1.5,
         userSelect: 'text',
-        color: theme.palette.text.secondary,
       }}
     >
-      {information.map((each) => (
-        <div key={each.label}>
-          <b>{each.label}</b>
-          <span
-            style={{
-              wordBreak: 'break-all',
-              color: theme.palette.text.primary,
-            }}
-          >
-            : {each.value}
-          </span>
-        </div>
-      ))}
+      <SegmentedControl
+        fullWidth
+        size="sm"
+        value={tab === 'rule' && ruleTarget ? 'rule' : 'detail'}
+        onChange={onTabChange}
+        options={tabOptions}
+        ariaLabel={t('shared.actions.showDetails')}
+      />
 
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: 1,
-          flexWrap: 'wrap',
-          mt: 1,
-        }}
-      >
-        <Button
-          variant="outlined"
-          disabled={!canAddRule}
-          onClick={() => {
-            if (!current?.uid || !current.option?.rules) return
-            onAddRule({
-              metadata: { ...metadata },
-              profileUid: current.uid,
-              profileName: current.name || current.uid,
-              rulesUid: current.option.rules,
-              preferredKind,
-            })
-          }}
-        >
-          {t('connections.ruleDialog.entry')}
-        </Button>
-        {!closed && (
-          <Button
-            variant="contained"
-            title={t('connections.components.actions.closeConnection')}
-            onClick={() => {
-              onDelete()
-              onClose?.()
+      {tab === 'rule' && ruleTarget ? (
+        <ConnectionRuleDialog
+          key={`${data.id}:${ruleTarget.profileUid}:${ruleTarget.rulesUid}:${preferredKind}`}
+          embedded
+          target={ruleTarget}
+          onSavingChange={handleSavingChange}
+          onClose={() => onTabChange('detail')}
+        />
+      ) : (
+        <>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0.75,
+              p: 1.25,
+              borderRadius: '10px',
+              border: '1px solid var(--border-subtle)',
+              bgcolor: 'var(--surface-subtle)',
             }}
           >
-            {t('connections.components.actions.closeConnection')}
-          </Button>
-        )}
-      </Box>
-      {!canAddRule && (
-        <Box sx={{ mt: 1, typography: 'caption' }}>
-          {t(
-            targets.domain ||
-              targets.process ||
-              targets.source ||
-              targets.destination
-              ? 'connections.ruleDialog.noProfile'
-              : 'connections.ruleDialog.noMetadata',
+            {information.map((each) => (
+              <Box
+                key={each.label}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: 1.5,
+                  py: 0.35,
+                  borderBottom: '1px solid var(--divider-color)',
+                  '&:last-of-type': { borderBottom: 'none', pb: 0 },
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontWeight: 600, flexShrink: 0 }}
+                >
+                  {each.label}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  color="text.primary"
+                  sx={{
+                    wordBreak: 'break-all',
+                    textAlign: 'right',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {each.value || '-'}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 1,
+              flexWrap: 'wrap',
+            }}
+          >
+            <Button
+              variant="outlined"
+              disabled={!canAddRule}
+              onClick={() => onTabChange('rule')}
+            >
+              {t('connections.ruleDialog.entry')}
+            </Button>
+            {!closed && (
+              <Button
+                variant="contained"
+                color="error"
+                title={t('connections.components.actions.closeConnection')}
+                onClick={() => {
+                  void onDelete()
+                  onClose()
+                }}
+              >
+                {t('connections.components.actions.closeConnection')}
+              </Button>
+            )}
+          </Box>
+
+          {!canAddRule && (
+            <Typography variant="caption" color="text.secondary">
+              {t(
+                targets.domain ||
+                  targets.process ||
+                  targets.source ||
+                  targets.destination
+                  ? 'connections.ruleDialog.noProfile'
+                  : 'connections.ruleDialog.noMetadata',
+              )}
+            </Typography>
           )}
-        </Box>
+        </>
       )}
     </Box>
   )

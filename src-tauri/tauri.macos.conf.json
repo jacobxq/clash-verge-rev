@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "identifier": "io.github.jacobxq.clash-verge-appproxy",
-  "productName": "Clash Verge App Proxy",
+  "identifier": "com.proxydeck.desktop",
+  "productName": "ProxyDeck",
   "bundle": {
     "targets": ["app", "dmg"],
     "macOS": {

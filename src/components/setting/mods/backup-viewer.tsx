@@ -151,6 +151,8 @@ export function BackupViewer({ ref }: { ref?: Ref<DialogRef> }) {
     <BaseDialog
       open={open}
       title={t('settings.modals.backup.title')}
+      presentation="drawer"
+      drawerWidth="default"
       contentSx={{ width: { xs: 360, sm: 520 } }}
       disableOk
       cancelBtn={t('shared.actions.close')}

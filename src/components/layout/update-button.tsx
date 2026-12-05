@@ -28,6 +28,16 @@ export const UpdateButton = (props: Props) => {
         size="small"
         className={className}
         onClick={() => viewerRef.current?.open()}
+        sx={{
+          borderRadius: '9999px',
+          minWidth: 'auto',
+          px: 1,
+          py: 0.25,
+          fontSize: 10.5,
+          fontWeight: 700,
+          lineHeight: 1.4,
+          boxShadow: 'var(--shadow-card)',
+        }}
       >
         New
       </Button>

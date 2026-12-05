@@ -1,5 +1,11 @@
-import { LanOutlined, LanRounded, WarningRounded } from '@mui/icons-material'
-import { Box, Button, ButtonGroup, Typography } from '@mui/material'
+import {
+  LanOutlined,
+  LanRounded,
+  ViewAgendaOutlined,
+  ViewSidebarOutlined,
+  WarningRounded,
+} from '@mui/icons-material'
+import { Box, Button, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,6 +28,7 @@ import {
 } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
+import { SegmentedControl, type SegmentedOption } from '@/ui/workbench'
 import { debugLog } from '@/utils/debug'
 
 const MODES = ['rule', 'global', 'direct'] as const
@@ -32,6 +39,23 @@ const isMode = (value: unknown): value is Mode =>
 
 const ProxyPage = () => {
   const { t } = useTranslation()
+
+  const [layoutMode, setLayoutMode] = useState<'split' | 'list'>(() => {
+    try {
+      return localStorage.getItem('clash-verge-proxy-layout-mode') === 'list'
+        ? 'list'
+        : 'split'
+    } catch {
+      return 'split'
+    }
+  })
+
+  const handleLayoutModeChange = (next: 'split' | 'list') => {
+    setLayoutMode(next)
+    try {
+      localStorage.setItem('clash-verge-proxy-layout-mode', next)
+    } catch {}
+  }
 
   // 从 localStorage 恢复链式代理按钮状态
   const [isChainMode, setIsChainMode] = useState(() => {
@@ -54,6 +78,26 @@ const ProxyPage = () => {
   const normalizedMode = clashConfig?.mode?.toLowerCase()
   const curMode = isMode(normalizedMode) ? normalizedMode : undefined
   const chainWarning = t('proxies.page.chain.warning')
+
+  const layoutOptions: SegmentedOption<'split' | 'list'>[] = [
+    {
+      value: 'split',
+      label: '',
+      icon: <ViewSidebarOutlined sx={{ fontSize: 15 }} />,
+      title: t('shared.actions.tableView'),
+    },
+    {
+      value: 'list',
+      label: '',
+      icon: <ViewAgendaOutlined sx={{ fontSize: 15 }} />,
+      title: t('shared.actions.listView'),
+    },
+  ]
+
+  const modeOptions: SegmentedOption<Mode>[] = MODES.map((mode) => ({
+    value: mode,
+    label: t(`proxies.page.modes.${mode}`),
+  }))
 
   const onChangeMode = useLockFn(async (mode: Mode) => {
     try {
@@ -169,24 +213,32 @@ const ProxyPage = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <ProviderButton />
 
-          <ButtonGroup size="small">
-            {MODES.map((mode) => (
-              <Button
-                key={mode}
-                variant={mode === curMode ? 'contained' : 'outlined'}
-                onClick={() => onChangeMode(mode)}
-                sx={{ textTransform: 'capitalize' }}
-              >
-                {t(`proxies.page.modes.${mode}`)}
-              </Button>
-            ))}
-          </ButtonGroup>
+          {/* Layout Mode Toggle (Split Master-Detail vs Classic List) */}
+          {!isChainMode && curMode === 'rule' && (
+            <SegmentedControl
+              size="xs"
+              options={layoutOptions}
+              value={layoutMode}
+              onChange={handleLayoutModeChange}
+              ariaLabel={t('shared.actions.listView')}
+            />
+          )}
+
+          {/* Segmented Mode Control */}
+          <SegmentedControl
+            size="xs"
+            options={modeOptions}
+            value={curMode ?? 'rule'}
+            onChange={(mode) => {
+              onChangeMode(mode).catch(() => {})
+            }}
+            ariaLabel={t('proxies.page.title.default')}
+          />
 
           <Button
             size="small"
             variant={isChainMode ? 'contained' : 'outlined'}
             onClick={onToggleChainMode}
-            sx={{ ml: 1 }}
             startIcon={
               isChainMode ? (
                 <LanRounded fontSize="small" />
@@ -202,6 +254,7 @@ const ProxyPage = () => {
     >
       <ProxyGroups
         mode={curMode ?? 'rule'}
+        layoutMode={layoutMode}
         isChainMode={isChainMode}
         chainConfigItems={chainConfigItems}
         onExitChainMode={onExitChainMode}

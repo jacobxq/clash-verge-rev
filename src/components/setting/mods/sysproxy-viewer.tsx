@@ -350,6 +350,8 @@ export const SysproxyViewer = forwardRef<DialogRef>((props, ref) => {
     <BaseDialog
       open={open}
       title={t('settings.modals.sysproxy.title')}
+      presentation="drawer"
+      drawerWidth="wide"
       contentSx={{ width: 450, maxHeight: 565 }}
       okBtn={t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}

@@ -126,6 +126,8 @@ export function ControllerViewer({ ref }: { ref?: Ref<DialogRef> }) {
     <BaseDialog
       open={open}
       title={t('settings.sections.externalController.title')}
+      presentation="drawer"
+      drawerWidth="default"
       contentSx={{ width: 400 }}
       okBtn={
         isSaving ? (
