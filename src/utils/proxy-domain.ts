@@ -1,4 +1,4 @@
-export function normalizeProxyDomain(raw: string): string | null {
+function normalizeProxyDomain(raw: string): string | null {
   let domain = raw.trim().replace(/^https?:\/\//i, '')
   const slashIdx = domain.indexOf('/')
   if (slashIdx !== -1) domain = domain.slice(0, slashIdx)

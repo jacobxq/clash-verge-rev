@@ -21,7 +21,7 @@ import {
   formatTrafficName,
 } from '@/utils/traffic-sampler'
 
-export interface EnhancedCanvasTrafficGraphRef {
+interface EnhancedCanvasTrafficGraphRef {
   toggleStyle: () => void
 }
 
