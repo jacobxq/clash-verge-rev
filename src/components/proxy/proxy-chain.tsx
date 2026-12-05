@@ -45,10 +45,12 @@ import { useRecordSelection } from '@/hooks/use-record-selection'
 import { useAppRefreshers, useProxiesData } from '@/providers/app-data-context'
 import { updateProxyChainConfigInRuntime } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
+import { showNotice } from '@/services/notice-service'
 import {
   selectGlobalChainNodes,
   selectRuleChainMembers,
 } from '@/types/proxy-view'
+import { InlineAlert } from '@/ui/workbench'
 import { debugLog } from '@/utils/debug'
 
 import { rebindProxyChainItems, type ProxyChainItem } from './proxy-chain-model'
@@ -317,6 +319,7 @@ export const ProxyChain = ({
   const { refreshProxy } = useAppRefreshers()
   const { data: runtimeConfig } = useRuntimeConfig(true)
   const [isConnecting, setIsConnecting] = useState(false)
+  const [chainError, setChainError] = useState<string | null>(null)
   const recordSelection = useRecordSelection()
   const markUnsavedChanges = useCallback(() => {
     onMarkUnsavedChanges?.()
@@ -420,6 +423,7 @@ export const ProxyChain = ({
   )
 
   const handleConnect = useCallback(async () => {
+    setChainError(null)
     if (isConnected) {
       setIsConnecting(true)
       try {
@@ -473,7 +477,9 @@ export const ProxyChain = ({
         await refreshProxy()
       } catch (error) {
         console.error('Failed to disconnect from proxy chain:', error)
-        alert(t('proxies.page.chain.disconnectFailed'))
+        const message = t('proxies.page.chain.disconnectFailed')
+        setChainError(message)
+        showNotice.error(message)
       } finally {
         setIsConnecting(false)
       }
@@ -481,7 +487,9 @@ export const ProxyChain = ({
     }
 
     if (mode === 'global' && proxyView?.global === null) {
-      alert(t('proxies.page.chain.connectFailed'))
+      const message = t('proxies.page.chain.connectFailed')
+      setChainError(message)
+      showNotice.error(message)
       return
     }
 
@@ -489,7 +497,9 @@ export const ProxyChain = ({
       currentProxyChain.length < 2 ||
       currentProxyChain.some(({ recordId }) => !recordId)
     ) {
-      alert(t('proxies.page.chain.minimumNodes'))
+      const message = t('proxies.page.chain.minimumNodes')
+      setChainError(message)
+      showNotice.error(message)
       return
     }
 
@@ -537,7 +547,9 @@ export const ProxyChain = ({
       debugLog('Successfully connected to proxy chain')
     } catch (error) {
       console.error('Failed to connect to proxy chain:', error)
-      alert(t('proxies.page.chain.connectFailed'))
+      const message = t('proxies.page.chain.connectFailed')
+      setChainError(message)
+      showNotice.error(message)
     } finally {
       setIsConnecting(false)
     }
@@ -638,6 +650,18 @@ export const ProxyChain = ({
           </Button>
         </Box>
       </Box>
+
+      {chainError && (
+        <Box sx={{ mb: 1.5 }}>
+          <InlineAlert
+            severity="error"
+            compact
+            onClose={() => setChainError(null)}
+          >
+            {chainError}
+          </InlineAlert>
+        </Box>
+      )}
 
       <Alert
         severity={currentProxyChain.length === 1 ? 'warning' : 'info'}

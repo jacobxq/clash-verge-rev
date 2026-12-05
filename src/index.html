@@ -4,22 +4,26 @@
     <meta charset="UTF-8" />
     <link
       rel="shortcut icon"
-      href="./assets/image/logo.ico"
-      type="image/x-icon"
+      href="./ui/assets/brand-mark.svg"
+      type="image/svg+xml"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clash Verge</title>
+    <title>ProxyDeck</title>
     <style>
       :root {
-        --bg-color: #f5f5f5;
-        --text-color: #333;
+        --bg-color: #f3f5f8;
+        --text-color: #0f172a;
+        --accent-color: #2563eb;
+        --ring-track: rgba(15, 23, 42, 0.1);
         color-scheme: light;
       }
 
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg-color: #2e303d;
-          --text-color: #ffffff;
+          --bg-color: #12151c;
+          --text-color: #f1f5f9;
+          --accent-color: #3b82f6;
+          --ring-track: rgba(255, 255, 255, 0.12);
           color-scheme: dark;
         }
       }
@@ -30,6 +34,7 @@
         height: 100%;
         margin: 0;
         color: var(--text-color);
+        background: var(--bg-color);
       }
 
       #root {
@@ -40,9 +45,28 @@
       #initial-loading-overlay {
         position: fixed;
         inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: var(--bg-color);
         z-index: 9999;
-        transition: opacity 0.2s ease-out;
+        transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      #initial-loading-overlay::after {
+        content: '';
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2.5px solid var(--ring-track);
+        border-top-color: var(--accent-color);
+        animation: cv-boot-spin 0.75s linear infinite;
+      }
+
+      @keyframes cv-boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
       }
 
       #initial-loading-overlay[data-hidden='true'] {

@@ -13,7 +13,7 @@ import { initializeLanguage } from '../../src/services/i18n'
 import { setPreloadConfig } from '../../src/services/preload'
 
 import { layer, scenario, subscribe } from './replay'
-import '../../src/assets/styles/page.scss'
+import '../../src/styles/page.scss'
 
 const searchState = {
   text: '',

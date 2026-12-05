@@ -56,6 +56,8 @@ export function LiteModeViewer({ ref }: { ref?: Ref<DialogRef> }) {
     <BaseDialog
       open={open}
       title={t('settings.modals.liteMode.title')}
+      presentation="drawer"
+      drawerWidth="default"
       contentSx={{ width: 450 }}
       okBtn={t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}

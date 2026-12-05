@@ -286,6 +286,8 @@ export const TunnelsViewer = forwardRef<TunnelsViewerRef>((_, ref) => {
     <BaseDialog
       open={open}
       title={t('settings.sections.clash.form.fields.tunnels.title')}
+      presentation="drawer"
+      drawerWidth="wide"
       contentSx={{ width: 450 }}
       okBtn={t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}

@@ -32,7 +32,14 @@ export const SettingItem: React.FC<ItemProps> = ({
   const clickable = !!onClick
 
   const primary = (
-    <Box sx={{ display: 'flex', alignItems: 'center', fontSize: '14px' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        fontSize: '0.875rem',
+        fontWeight: 500,
+      }}
+    >
       <span>{label}</span>
       {extra ? extra : null}
     </Box>
@@ -51,13 +58,27 @@ export const SettingItem: React.FC<ItemProps> = ({
   }
 
   return clickable ? (
-    <ListItem data-setting-target={searchTarget} disablePadding>
-      <ListItemButton onClick={handleClick} disabled={isLoading}>
+    <ListItem
+      data-setting-target={searchTarget}
+      disablePadding
+      sx={{
+        borderTop: '1px solid var(--border-subtle)',
+      }}
+    >
+      <ListItemButton
+        onClick={handleClick}
+        disabled={isLoading}
+        sx={{
+          px: 2.25,
+          py: 1,
+          transition: 'background-color 120ms cubic-bezier(0.2, 0, 0, 1)',
+        }}
+      >
         <ListItemText primary={primary} secondary={secondary} />
         {isLoading ? (
-          <CircularProgress color="inherit" size={20} />
+          <CircularProgress color="inherit" size={18} />
         ) : (
-          <ChevronRightRounded />
+          <ChevronRightRounded sx={{ color: 'text.secondary', fontSize: 20 }} />
         )}
       </ListItemButton>
     </ListItem>
@@ -65,9 +86,11 @@ export const SettingItem: React.FC<ItemProps> = ({
     <ListItem
       data-setting-target={searchTarget}
       sx={{
-        pt: '5px',
-        pb: '5px',
-        '&:hover': { bgcolor: 'action.hover' },
+        px: 2.25,
+        py: 1,
+        borderTop: '1px solid var(--border-subtle)',
+        transition: 'background-color 120ms cubic-bezier(0.2, 0, 0, 1)',
+        '&:hover': { bgcolor: 'var(--surface-hover)' },
       }}
     >
       <ListItemText primary={primary} secondary={secondary} />
@@ -80,16 +103,18 @@ export const SettingList: React.FC<{
   title: string
   children: ReactNode
 }> = ({ title, children }) => (
-  <List>
+  <List sx={{ py: 0 }}>
     <ListSubheader
-      sx={[
-        { background: 'transparent', fontSize: '16px', fontWeight: '700' },
-        ({ palette }) => {
-          return {
-            color: palette.text.primary,
-          }
-        },
-      ]}
+      sx={{
+        background: 'transparent',
+        fontSize: '0.925rem',
+        fontWeight: 700,
+        letterSpacing: '-0.01em',
+        lineHeight: 1.4,
+        px: 2.25,
+        py: 1.5,
+        color: 'text.primary',
+      }}
       disableSticky
     >
       {title}

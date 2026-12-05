@@ -15,8 +15,17 @@ import {
   LocalFireDepartmentRounded,
   RefreshRounded,
   TextSnippetOutlined,
+  TuneRounded,
 } from '@mui/icons-material'
-import { Box, Button, Divider, Grid, IconButton, Stack } from '@mui/material'
+import {
+  Box,
+  Button,
+  Divider,
+  Grid,
+  IconButton,
+  Stack,
+  Typography,
+} from '@mui/material'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { readTextFile } from '@tauri-apps/plugin-fs'
@@ -28,10 +37,15 @@ import { useLocation } from 'react-router'
 import { closeAllConnections } from 'tauri-plugin-mihomo-api'
 
 import {
+  BaseDialog,
   BasePage,
   BaseStyledTextField,
   type DialogRef,
 } from '@/components/base'
+import {
+  ProfileInspector,
+  type ProfileItemAction,
+} from '@/components/profile/profile-inspector'
 import { ProfileItem } from '@/components/profile/profile-item'
 import { ProfileMore } from '@/components/profile/profile-more'
 import {
@@ -58,6 +72,7 @@ import {
   useProfileUpdates,
   useSetProfileLoading,
 } from '@/store/app-store-context'
+import { SplitWorkbench, StatusPill } from '@/ui/workbench'
 import { debugLog } from '@/utils/debug'
 import { isValidUrl } from '@/utils/network'
 
@@ -95,6 +110,35 @@ const ProfilePage = () => {
   const [selectedProfiles, setSelectedProfiles] = useState<Set<string>>(
     () => new Set(),
   )
+  const [batchDeleteConfirmOpen, setBatchDeleteConfirmOpen] = useState(false)
+  const [inspectedUid, setInspectedUid] = useState<string | null>(null)
+  const [inspectorOpen, setInspectorOpen] = useState(true)
+  const itemActionsMapRef = useRef<
+    Map<string, (action: ProfileItemAction) => void>
+  >(new Map())
+
+  const registerItemActions = useCallback(
+    (uid: string, handler: ((action: ProfileItemAction) => void) | null) => {
+      if (handler) {
+        itemActionsMapRef.current.set(uid, handler)
+      } else {
+        itemActionsMapRef.current.delete(uid)
+      }
+    },
+    [],
+  )
+
+  const dispatchItemAction = useCallback(
+    (uid: string, action: ProfileItemAction) => {
+      itemActionsMapRef.current.get(uid)?.(action)
+    },
+    [],
+  )
+
+  const handleInspectProfile = useCallback((uid: string) => {
+    setInspectedUid(uid)
+    setInspectorOpen(true)
+  }, [])
 
   // Profile 切换在前端串行执行；队列中只保留用户最后一次选择。
   const latestSwitchTargetRef = useRef<string | null>(null)
@@ -704,6 +748,20 @@ const ProfilePage = () => {
     ? 'rgba(0, 0, 0, 0.06)'
     : 'rgba(255, 255, 255, 0.06)'
 
+  const currentProfileUid = profiles.current
+  const inspectedItem = useMemo(() => {
+    if (profileItems.length === 0) return null
+    if (inspectedUid) {
+      const matched = profileItems.find((item) => item.uid === inspectedUid)
+      if (matched) return matched
+    }
+    if (currentProfileUid) {
+      const active = profileItems.find((item) => item.uid === currentProfileUid)
+      if (active) return active
+    }
+    return profileItems[0] ?? null
+  }, [currentProfileUid, inspectedUid, profileItems])
+
   // 卸载后不再执行尚未发送的切换意图。
   useEffect(() => {
     profilePageMountedRef.current = true
@@ -722,7 +780,12 @@ const ProfilePage = () => {
     <BasePage
       full
       title={t('profiles.page.title')}
-      contentStyle={{ height: '100%' }}
+      contentStyle={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {!batchMode ? (
@@ -763,6 +826,17 @@ const ProfilePage = () => {
               >
                 <LocalFireDepartmentRounded />
               </IconButton>
+
+              {inspectedItem && (
+                <IconButton
+                  size="small"
+                  color={inspectorOpen ? 'primary' : 'inherit'}
+                  title={t('profiles.components.menu.editInfo')}
+                  onClick={() => setInspectorOpen((prev) => !prev)}
+                >
+                  <TuneRounded />
+                </IconButton>
+              )}
 
               {/* 故障检测和紧急恢复按钮 */}
               {(error || isStale) && (
@@ -812,7 +886,7 @@ const ProfilePage = () => {
                 size="small"
                 color="error"
                 title={t('profiles.page.batch.actions.delete')}
-                onClick={deleteSelectedProfiles}
+                onClick={() => setBatchDeleteConfirmOpen(true)}
                 disabled={selectedProfiles.size === 0}
               >
                 <DeleteRounded />
@@ -831,161 +905,248 @@ const ProfilePage = () => {
         </Box>
       }
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          pt: 1,
-          mb: 0.5,
-          mx: '10px',
-          height: '36px',
-          display: 'flex',
-          alignItems: 'center',
-        }}
-      >
-        <BaseStyledTextField
-          value={url}
-          variant="outlined"
-          onChange={(e) => setUrl(e.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) {
-              return
-            }
-            if (!url || loading) {
-              return
-            }
-            event.preventDefault()
-            void onImport()
-          }}
-          placeholder={t('profiles.page.importForm.placeholder')}
-          slotProps={{
-            input: {
-              sx: { pr: 1 },
-              endAdornment: !url ? (
-                <IconButton
-                  size="small"
-                  sx={{ p: 0.5 }}
-                  title={t('profiles.page.importForm.actions.paste')}
-                  onClick={onCopyLink}
-                >
-                  <ContentPasteRounded fontSize="inherit" />
-                </IconButton>
-              ) : (
-                <IconButton
-                  size="small"
-                  sx={{ p: 0.5 }}
-                  title={t('shared.actions.clear')}
-                  onClick={() => setUrl('')}
-                >
-                  <ClearRounded fontSize="inherit" />
-                </IconButton>
-              ),
-            },
-          }}
-        />
-        <Button
-          disabled={!url}
-          loading={loading}
-          variant="contained"
-          size="small"
-          sx={{ borderRadius: '6px' }}
-          onClick={onImport}
-        >
-          {t('profiles.page.actions.import')}
-        </Button>
-        <Button
-          variant="contained"
-          size="small"
-          sx={{ borderRadius: '6px' }}
-          onClick={() => viewerRef.current?.create()}
-        >
-          {t('shared.actions.new')}
-        </Button>
-      </Stack>
-
       <Box
         sx={{
-          pl: '10px',
-          pr: '10px',
-          height: 'calc(100% - 48px)',
-          overflowY: 'auto',
+          mx: 2,
+          mt: 1.5,
+          mb: 1.25,
+          p: 1.25,
+          borderRadius: '12px',
+          bgcolor: 'background.paper',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-card)',
+          flexShrink: 0,
         }}
       >
-        <DragDropProvider
-          key={profileDndRevision}
-          sensors={[profilePointerSensor, KeyboardSensor]}
-          onDragEnd={onDragEnd}
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+          }}
         >
+          <BaseStyledTextField
+            value={url}
+            variant="outlined"
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) {
+                return
+              }
+              if (!url || loading) {
+                return
+              }
+              event.preventDefault()
+              void onImport()
+            }}
+            placeholder={t('profiles.page.importForm.placeholder')}
+            slotProps={{
+              input: {
+                sx: { pr: 1 },
+                endAdornment: !url ? (
+                  <IconButton
+                    size="small"
+                    sx={{ p: 0.5 }}
+                    title={t('profiles.page.importForm.actions.paste')}
+                    onClick={onCopyLink}
+                  >
+                    <ContentPasteRounded fontSize="inherit" />
+                  </IconButton>
+                ) : (
+                  <IconButton
+                    size="small"
+                    sx={{ p: 0.5 }}
+                    title={t('shared.actions.clear')}
+                    onClick={() => setUrl('')}
+                  >
+                    <ClearRounded fontSize="inherit" />
+                  </IconButton>
+                ),
+              },
+            }}
+          />
+          <Button
+            disabled={!url}
+            loading={loading}
+            variant="contained"
+            size="small"
+            sx={{ borderRadius: '8px', px: 2, height: 34, flexShrink: 0 }}
+            onClick={onImport}
+          >
+            {t('profiles.page.actions.import')}
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            sx={{ borderRadius: '8px', px: 2, height: 34, flexShrink: 0 }}
+            onClick={() => viewerRef.current?.create()}
+          >
+            {t('shared.actions.new')}
+          </Button>
+          <Box sx={{ display: { xs: 'none', lg: 'inline-flex' } }}>
+            <StatusPill
+              size="xs"
+              tone="neutral"
+              label=".yaml / .yml"
+              title={t('profiles.page.feedback.errors.onlyYaml')}
+            />
+          </Box>
+        </Stack>
+      </Box>
+
+      {(() => {
+        const mainProfilesArea = (
           <Box
             sx={{
-              mb: 1.5,
-              display: 'grid',
-              overflow: 'hidden',
-              // Up to 4 columns until a column would pass 480px, then more; 24px is the 3 gaps from `gap: 1`.
-              gridTemplateColumns:
-                'repeat(auto-fill, minmax(clamp(260px, calc((100% - 24px) / 4), 480px), 1fr))',
-              gap: 1,
-              px: 0.5,
+              px: 2,
+              pb: 2,
+              flex: 1,
+              minHeight: 0,
+              overflowY: 'auto',
             }}
           >
-            {profileItems.map((item, index) => (
-              <ProfileItem
-                key={item.uid}
-                id={item.uid!}
-                index={index}
-                selected={(switchTarget ?? profiles.current) === item.uid}
-                activating={
-                  activatings.includes(item.uid!) ||
-                  visibleSwitchingProfile === item.uid
-                }
-                itemData={item}
-                timerUpdateRevision={timerRevisions.get(item.uid!) ?? 0}
-                completedUpdateRevision={
-                  completedUpdateRevisions.get(item.uid!) ?? 0
-                }
-                mutateProfiles={mutateProfiles}
-                onSelect={onSelect}
-                onEdit={handleItemEdit}
-                onSave={handleItemSave}
-                onDelete={handleItemDelete}
-                batchMode={batchMode}
-                isSelected={selectedProfiles.has(item.uid!)}
-                onSelectionChange={toggleProfileSelection}
-              />
-            ))}
+            <DragDropProvider
+              key={profileDndRevision}
+              sensors={[profilePointerSensor, KeyboardSensor]}
+              onDragEnd={onDragEnd}
+            >
+              <Box
+                sx={{
+                  mb: 2,
+                  display: 'grid',
+                  overflow: 'hidden',
+                  // Up to 4 columns until a column would pass 480px, then more; 24px is the 3 gaps from `gap: 1`.
+                  gridTemplateColumns:
+                    'repeat(auto-fill, minmax(clamp(260px, calc((100% - 24px) / 4), 480px), 1fr))',
+                  gap: 1.25,
+                }}
+              >
+                {profileItems.map((item, index) => (
+                  <ProfileItem
+                    key={item.uid}
+                    id={item.uid!}
+                    index={index}
+                    selected={(switchTarget ?? profiles.current) === item.uid}
+                    activating={
+                      activatings.includes(item.uid!) ||
+                      visibleSwitchingProfile === item.uid
+                    }
+                    itemData={item}
+                    timerUpdateRevision={timerRevisions.get(item.uid!) ?? 0}
+                    completedUpdateRevision={
+                      completedUpdateRevisions.get(item.uid!) ?? 0
+                    }
+                    mutateProfiles={mutateProfiles}
+                    onSelect={onSelect}
+                    onEdit={handleItemEdit}
+                    onSave={handleItemSave}
+                    onDelete={handleItemDelete}
+                    batchMode={batchMode}
+                    isSelected={selectedProfiles.has(item.uid!)}
+                    onSelectionChange={toggleProfileSelection}
+                    onInspect={handleInspectProfile}
+                    inspected={inspectedItem?.uid === item.uid}
+                    onRegisterActions={registerItemActions}
+                  />
+                ))}
+              </Box>
+            </DragDropProvider>
+            <Divider sx={{ borderColor: dividercolor }} />
+            <Box sx={{ mt: 2, mb: 1 }}>
+              <Typography
+                variant="overline"
+                sx={{
+                  display: 'block',
+                  mb: 1,
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.07em',
+                  color: 'text.secondary',
+                  lineHeight: 1.4,
+                }}
+              >
+                {t('profiles.components.more.global.merge')} &amp;{' '}
+                {t('profiles.components.more.global.script')}
+              </Typography>
+              <Grid container spacing={1.25}>
+                <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6 }}>
+                  <ProfileMore
+                    id="Merge"
+                    onSave={async (prev, curr) => {
+                      if (prev !== curr) {
+                        await onEnhance(false)
+                      }
+                    }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6 }}>
+                  <ProfileMore
+                    id="Script"
+                    logInfo={chainLogs['Script']}
+                    onSave={async (prev, curr) => {
+                      if (prev !== curr) {
+                        await onEnhance(false)
+                      }
+                    }}
+                  />
+                </Grid>
+              </Grid>
+            </Box>
           </Box>
-        </DragDropProvider>
-        <Divider
-          variant="middle"
-          flexItem
-          sx={{ width: `calc(100% - 32px)`, borderColor: dividercolor }}
-        ></Divider>
-        <Box sx={{ mt: 1.5, mb: '10px' }}>
-          <Grid container spacing={{ xs: 1, lg: 1 }}>
-            <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6 }}>
-              <ProfileMore
-                id="Merge"
-                onSave={async (prev, curr) => {
-                  if (prev !== curr) {
-                    await onEnhance(false)
+        )
+
+        const inspectedUidValue = inspectedItem?.uid ?? ''
+        return (
+          <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+            <SplitWorkbench
+              mainPane={mainProfilesArea}
+              inspectorOpen={inspectorOpen && Boolean(inspectedItem)}
+              inspectorTitle={inspectedItem?.name ?? t('profiles.page.title')}
+              inspectorWidth="narrow"
+              onCloseInspector={() => setInspectorOpen(false)}
+              inspector={
+                <ProfileInspector
+                  item={inspectedItem}
+                  isActive={
+                    Boolean(inspectedUidValue) &&
+                    (switchTarget ?? profiles.current) === inspectedUidValue
                   }
-                }}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6 }}>
-              <ProfileMore
-                id="Script"
-                logInfo={chainLogs['Script']}
-                onSave={async (prev, curr) => {
-                  if (prev !== curr) {
-                    await onEnhance(false)
+                  isUpdating={
+                    Boolean(inspectedUidValue) &&
+                    loadingCache.has(inspectedUidValue)
                   }
-                }}
-              />
-            </Grid>
-          </Grid>
-        </Box>
-      </Box>
+                  timerUpdateRevision={
+                    timerRevisions.get(inspectedUidValue) ?? 0
+                  }
+                  completedUpdateRevision={
+                    completedUpdateRevisions.get(inspectedUidValue) ?? 0
+                  }
+                  onAction={dispatchItemAction}
+                />
+              }
+            />
+          </Box>
+        )
+      })()}
+
+      <BaseDialog
+        title={t('profiles.modals.confirmDelete.title')}
+        open={batchDeleteConfirmOpen}
+        okBtn={t('shared.actions.confirm')}
+        cancelBtn={t('shared.actions.cancel')}
+        contentSx={{ width: { xs: 320, sm: 420 } }}
+        onCancel={() => setBatchDeleteConfirmOpen(false)}
+        onClose={() => setBatchDeleteConfirmOpen(false)}
+        onOk={() => {
+          setBatchDeleteConfirmOpen(false)
+          void deleteSelectedProfiles()
+        }}
+      >
+        <Typography variant="body2">
+          {t('profiles.modals.confirmDelete.message')} ({selectedProfiles.size})
+        </Typography>
+      </BaseDialog>
 
       <ProfileViewer
         ref={viewerRef}

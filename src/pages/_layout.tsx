@@ -1,18 +1,17 @@
 import { Paper, ThemeProvider } from '@mui/material'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
-import { useCallback, useEffect, useMemo } from 'react'
-import { Outlet, useNavigate } from 'react-router'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { BaseErrorBoundary } from '@/components/base'
-import { LayoutSidebar } from '@/components/layout/layout-sidebar'
 import { NoticeManager } from '@/components/layout/notice-manager'
 import { ServiceMigrationDialog } from '@/components/layout/service-migration-dialog'
 import { SysproxyPrivilegeDialog } from '@/components/layout/sysproxy-privilege-dialog'
-import {
-  WindowControls,
-  WindowResizeHandles,
-} from '@/components/layout/window-controller'
+import { WindowResizeHandles } from '@/components/layout/window-controller'
+import { WorkbenchCommandPalette } from '@/components/layout/workbench-command-palette'
+import { WorkbenchRail } from '@/components/layout/workbench-rail'
+import { WorkbenchTopBar } from '@/components/layout/workbench-topbar'
 import { useI18n } from '@/hooks/use-i18n'
 import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
@@ -43,22 +42,10 @@ const Layout = () => {
   const navCollapsed = verge?.collapse_navbar ?? false
   const { switchLanguage } = useI18n()
   const navigate = useNavigate()
+  const location = useLocation()
   const themeReady = useMemo(() => Boolean(theme), [theme])
   const { decorated } = useWindowDecorations()
-
-  const customTitlebar = useMemo(
-    () =>
-      decorated === false ? (
-        <div className="the_titlebar">
-          <div
-            className="the_titlebar-drag-region"
-            data-tauri-drag-region="true"
-          />
-          <WindowControls />
-        </div>
-      ) : null,
-    [decorated],
-  )
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
 
   useLoadingOverlay(themeReady)
 
@@ -90,27 +77,26 @@ const Layout = () => {
         style={{
           width: '100vw',
           height: '100vh',
-          background: mode === 'light' ? '#fff' : '#181a1b',
+          background: mode === 'light' ? '#F3F5F8' : '#12151C',
           transition: 'background 0.2s',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: mode === 'light' ? '#333' : '#fff',
+          color: mode === 'light' ? '#0F172A' : '#F1F5F9',
         }}
-      ></div>
+      />
     )
   }
 
   return (
     <ThemeProvider theme={theme}>
-      {/* 左侧底部窗口控制按钮 */}
       <NoticeManager position={verge?.notice_position} />
       <ServiceMigrationDialog />
       <SysproxyPrivilegeDialog />
       <Paper
         square
         elevation={0}
-        className={`${OS} layout${navCollapsed ? ' layout--nav-collapsed' : ''}`}
+        className={`${OS} layout layout--workbench${navCollapsed ? ' layout--nav-collapsed' : ''}`}
         style={{
           borderTopLeftRadius: '0px',
           borderTopRightRadius: '0px',
@@ -127,10 +113,10 @@ const Layout = () => {
           }
         }}
         sx={[
-          ({ palette }) => ({ bgcolor: palette.background.paper }),
+          { bgcolor: 'var(--surface-sidebar)' },
           OS === 'linux'
             ? {
-                borderRadius: '8px',
+                borderRadius: '10px',
                 width: '100vw',
                 height: '100vh',
               }
@@ -139,17 +125,26 @@ const Layout = () => {
       >
         {decorated === false && <WindowResizeHandles />}
 
-        {/* Custom titlebar - rendered only when decorated is false, memoized for performance */}
-        {customTitlebar}
+        <WorkbenchTopBar
+          isDark={isDark}
+          decorated={decorated}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        />
+        <WorkbenchCommandPalette
+          open={commandPaletteOpen}
+          onOpenChange={setCommandPaletteOpen}
+        />
 
         <div className="layout-content">
-          <LayoutSidebar isDark={isDark} isCollapsed={navCollapsed} />
+          <WorkbenchRail isCollapsed={navCollapsed} />
 
           <div className="layout-content__right">
-            <div className="the-bar"></div>
+            <div className="the-bar" />
             <div className="the-content">
               <BaseErrorBoundary>
-                <Outlet />
+                <div key={location.pathname} className="cv-route-stage">
+                  <Outlet />
+                </div>
               </BaseErrorBoundary>
             </div>
           </div>

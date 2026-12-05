@@ -10,16 +10,12 @@ import { nanoid } from 'nanoid'
 import { useEffect, useRef, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// test icons
-import apple from '@/assets/image/test/apple.svg?raw'
-import github from '@/assets/image/test/github.svg?raw'
-import google from '@/assets/image/test/google.svg?raw'
-import youtube from '@/assets/image/test/youtube.svg?raw'
 import { SortableItem } from '@/components/base'
 import { TestItem } from '@/components/test/test-item'
 import { TestViewer, type TestViewerRef } from '@/components/test/test-viewer'
 import { useVerge } from '@/hooks/use-verge'
 import { emitTestAll } from '@/services/bus'
+import { TEST_SITE_ICONS } from '@/ui/icons/test-site-icons'
 
 import { EnhancedCard } from './enhanced-card'
 
@@ -45,25 +41,25 @@ const DEFAULT_TEST_LIST = [
     uid: nanoid(),
     name: 'Apple',
     url: 'https://www.apple.com',
-    icon: apple,
+    icon: TEST_SITE_ICONS.apple,
   },
   {
     uid: nanoid(),
     name: 'GitHub',
     url: 'https://www.github.com',
-    icon: github,
+    icon: TEST_SITE_ICONS.github,
   },
   {
     uid: nanoid(),
     name: 'Google',
     url: 'https://www.google.com',
-    icon: google,
+    icon: TEST_SITE_ICONS.google,
   },
   {
     uid: nanoid(),
     name: 'YouTube',
     url: 'https://www.youtube.com',
-    icon: youtube,
+    icon: TEST_SITE_ICONS.youtube,
   },
 ]
 

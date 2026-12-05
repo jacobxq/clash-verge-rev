@@ -321,6 +321,8 @@ export const BackupHistoryViewer = ({
     <BaseDialog
       open={open}
       title={t('settings.modals.backup.history.title')}
+      presentation="drawer"
+      drawerWidth="wide"
       contentSx={{ width: 520 }}
       disableOk
       cancelBtn={t('shared.actions.close')}

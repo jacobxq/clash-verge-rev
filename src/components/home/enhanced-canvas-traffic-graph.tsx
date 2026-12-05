@@ -1,4 +1,4 @@
-import { Box, useTheme } from '@mui/material'
+import { alpha, Box, useTheme } from '@mui/material'
 import type { Ref } from 'react'
 import {
   memo,
@@ -40,11 +40,11 @@ interface TooltipData {
 
 const MAX_POINTS = 300
 const TARGET_FPS = 15
-const LINE_WIDTH_UP = 2.5
-const LINE_WIDTH_DOWN = 2.5
-const LINE_WIDTH_GRID = 0.5
-const ALPHA_GRADIENT = 0.15
-const ALPHA_LINE = 0.9
+const LINE_WIDTH_UP = 2
+const LINE_WIDTH_DOWN = 2.2
+const LINE_WIDTH_GRID = 0.75
+const ALPHA_GRADIENT = 0.16
+const ALPHA_LINE = 0.92
 const PADDING_TOP = 16
 const PADDING_RIGHT = 16
 const PADDING_BOTTOM = 32
@@ -78,8 +78,8 @@ const rootSx = {
   width: '100%',
   height: '100%',
   position: 'relative',
-  bgcolor: 'action.hover',
-  borderRadius: 1,
+  bgcolor: 'var(--surface-subtle)',
+  borderRadius: '10px',
   cursor: 'pointer',
   overflow: 'hidden',
 }
@@ -110,53 +110,71 @@ const overlaySx = {
 
 const timeRangeBadgeSx = {
   position: 'absolute',
-  top: 6,
+  top: 7,
   left: 40,
   fontSize: '11px',
-  fontWeight: 'bold',
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
   color: 'text.secondary',
   cursor: 'pointer',
   pointerEvents: 'all',
   px: 1,
-  py: 0.5,
-  borderRadius: 0.5,
-  bgcolor: 'rgba(0,0,0,0.05)',
+  py: 0.35,
+  borderRadius: '6px',
+  bgcolor: 'background.paper',
+  border: '1px solid var(--border-subtle)',
+  transition:
+    'background-color 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms cubic-bezier(0.2, 0, 0, 1)',
   '&:hover': {
-    bgcolor: 'rgba(0,0,0,0.1)',
+    color: 'text.primary',
+    borderColor: 'var(--border-default)',
   },
 }
 
 const legendsSx = {
   position: 'absolute',
-  top: 6,
-  right: 8,
+  top: 7,
+  right: 10,
   display: 'flex',
   flexDirection: 'column',
-  gap: 0.5,
+  gap: 0.35,
 }
 
 const chartStyleHintSx = {
   position: 'absolute',
   bottom: 6,
-  right: 8,
+  right: 10,
   fontSize: '10px',
   color: 'text.disabled',
-  opacity: 0.7,
+  opacity: 0.75,
 }
 
 const diagnosticsSx = {
   position: 'absolute',
   bottom: 6,
-  left: 8,
-  fontSize: '9px',
+  left: 10,
+  fontSize: '9.5px',
+  fontVariantNumeric: 'tabular-nums',
   color: 'text.disabled',
-  opacity: 0.6,
+  opacity: 0.65,
   lineHeight: 1.2,
 }
 
-const tooltipTimeSx = { color: 'text.secondary', mb: 0.2 }
-const tooltipUpSx = { color: 'secondary.main', fontWeight: 500 }
-const tooltipDownSx = { color: 'primary.main', fontWeight: 500 }
+const tooltipTimeSx = {
+  color: 'text.secondary',
+  mb: 0.35,
+  fontVariantNumeric: 'tabular-nums',
+}
+const tooltipUpSx = {
+  color: 'secondary.main',
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
+}
+const tooltipDownSx = {
+  color: 'primary.main',
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
+}
 
 interface TimeDisplayStrategy {
   maxLabels: number
@@ -254,12 +272,9 @@ const pushTimeAxisPoint = (x: number, label: string) => {
 
 // Gradient stop strings are pure functions of the theme color; the colors
 // memo builds them once per theme.
-const GRADIENT_ALPHA_HEX = Math.round(GRAPH_CONFIG.alpha.gradient * 255)
-  .toString(16)
-  .padStart(2, '0')
 const makeGradientStops = (color: string) => ({
-  start: `${color}${GRADIENT_ALPHA_HEX}`,
-  end: `${color}00`,
+  start: alpha(color, GRAPH_CONFIG.alpha.gradient),
+  end: alpha(color, 0),
 })
 
 interface EnhancedCanvasTrafficGraphProps {
@@ -681,7 +696,8 @@ export const EnhancedCanvasTrafficGraph = memo(
         ctx.save()
         ctx.strokeStyle = colors.grid
         ctx.lineWidth = GRAPH_CONFIG.lineWidth.grid
-        ctx.globalAlpha = 0.7
+        ctx.setLineDash([3, 4])
+        ctx.globalAlpha = 0.55
 
         const horizontalLines = 4
         for (let i = 1; i <= horizontalLines; i++) {
@@ -1100,7 +1116,7 @@ export const EnhancedCanvasTrafficGraph = memo(
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       >
-        <canvas ref={canvasRef} style={canvasStyle} onClick={toggleStyle} />
+        <canvas ref={canvasRef} style={canvasStyle} />
 
         {tooltipData.visible && (
           <canvas ref={hoverCanvasRef} style={hoverCanvasStyle} />
@@ -1145,20 +1161,18 @@ export const EnhancedCanvasTrafficGraph = memo(
               style={{ left: tooltipData.x + 8, top: tooltipData.y - 8 }}
               sx={{
                 position: 'absolute',
-                bgcolor: theme.palette.background.paper,
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 0.5,
-                px: 1,
-                py: 0.5,
-                fontSize: '10px',
-                lineHeight: 1.2,
+                bgcolor: 'background.paper',
+                border: '1px solid var(--border-default)',
+                borderRadius: '8px',
+                px: 1.25,
+                py: 0.75,
+                fontSize: '11px',
+                lineHeight: 1.35,
                 zIndex: 1000,
                 pointerEvents: 'none',
                 transform:
                   tooltipData.x > 200 ? 'translateX(-100%)' : 'translateX(0)',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                backdropFilter: 'none',
+                boxShadow: 'var(--shadow-popover)',
                 opacity: 1,
                 whiteSpace: 'nowrap',
               }}

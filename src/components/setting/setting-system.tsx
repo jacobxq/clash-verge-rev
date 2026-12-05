@@ -1,4 +1,5 @@
-import { Box, Button } from '@mui/material'
+import { Button } from '@mui/material'
+import { useLockFn } from 'ahooks'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,12 +9,16 @@ import {
   TooltipIcon,
   switchChangeValue,
 } from '@/components/base'
-import ProxyControlSwitches from '@/components/shared/proxy-control-switches'
+import { useServiceUninstaller } from '@/hooks/use-service-uninstaller'
+import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
+import { showNotice } from '@/services/notice-service'
 
 import { AppProxyViewer } from './mods/app-proxy-viewer'
 import { GuardState } from './mods/guard-state'
 import { SettingList, SettingItem } from './mods/setting-comp'
+import { SysproxyViewer } from './mods/sysproxy-viewer'
+import { TunViewer } from './mods/tun-viewer'
 
 interface Props {
   onError?: (err: Error) => void
@@ -23,29 +28,85 @@ const SettingSystem = ({ onError }: Props) => {
   const { t } = useTranslation()
 
   const { verge, mutateVerge, patchVerge } = useVerge()
+  const { uninstallServiceAndStartSidecar } = useServiceUninstaller()
+  const { runState } = useSystemState()
   const appProxyRef = useRef<DialogRef>(null)
+  const sysproxyRef = useRef<DialogRef>(null)
+  const tunRef = useRef<DialogRef>(null)
 
   const { enable_auto_launch, enable_silent_start } = verge ?? {}
+
+  // Offer to uninstall only a service that is actually there and working.
+  const isServiceInstallReady = runState.serviceUsable
 
   const onChangeData = (patch: Partial<IVergeConfig>) => {
     mutateVerge((prev) => ({ ...prev, ...patch }))
   }
 
+  const onUninstallService = useLockFn(async () => {
+    try {
+      await uninstallServiceAndStartSidecar()
+    } catch (err) {
+      showNotice.error(err)
+    }
+  })
+
   return (
     <SettingList title={t('settings.sections.system.title')}>
-      <Box data-setting-target="settings.sections.system.toggles.tunMode">
-        <ProxyControlSwitches
-          label={t('settings.sections.system.toggles.tunMode')}
-          onError={onError}
-        />
-      </Box>
+      {/* Toggles live in the top bar only; settings keeps the detailed dialogs. */}
+      <SettingItem
+        data-setting-target="settings.sections.system.toggles.systemProxy"
+        label={t('settings.sections.system.toggles.systemProxy')}
+        extra={
+          <TooltipIcon
+            title={t('settings.sections.proxyControl.tooltips.systemProxy')}
+            sx={{ opacity: 0.7 }}
+          />
+        }
+      >
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => sysproxyRef.current?.open()}
+        >
+          {t('home.components.systemInfo.actions.settings')}
+        </Button>
+      </SettingItem>
 
-      <Box data-setting-target="settings.sections.system.toggles.systemProxy">
-        <ProxyControlSwitches
-          label={t('settings.sections.system.toggles.systemProxy')}
-          onError={onError}
-        />
-      </Box>
+      <SettingItem
+        data-setting-target="settings.sections.system.toggles.tunMode"
+        label={t('settings.sections.system.toggles.tunMode')}
+        extra={
+          <TooltipIcon
+            title={t('settings.sections.proxyControl.tooltips.tunMode')}
+            sx={{ opacity: 0.7 }}
+          />
+        }
+      >
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => tunRef.current?.open()}
+        >
+          {t('home.components.systemInfo.actions.settings')}
+        </Button>
+      </SettingItem>
+
+      {isServiceInstallReady && (
+        <SettingItem
+          data-setting-target="service-uninstall"
+          label={t('settings.sections.proxyControl.actions.uninstallService')}
+        >
+          <Button
+            size="small"
+            variant="outlined"
+            color="secondary"
+            onClick={() => void onUninstallService()}
+          >
+            {t('settings.sections.proxyControl.actions.uninstallService')}
+          </Button>
+        </SettingItem>
+      )}
 
       <SettingItem
         data-setting-target="settings.sections.system.fields.appProxy"
@@ -75,9 +136,7 @@ const SettingSystem = ({ onError }: Props) => {
           valueProps="checked"
           onCatch={onError}
           onFormat={switchChangeValue}
-          onChange={(e) => {
-            onChangeData({ enable_auto_launch: e })
-          }}
+          onChange={(e) => onChangeData({ enable_auto_launch: e })}
           onGuard={async (e) => {
             try {
               await patchVerge({ enable_auto_launch: e })
@@ -115,6 +174,8 @@ const SettingSystem = ({ onError }: Props) => {
         </GuardState>
       </SettingItem>
 
+      <SysproxyViewer ref={sysproxyRef} />
+      <TunViewer ref={tunRef} />
       <AppProxyViewer ref={appProxyRef} />
     </SettingList>
   )

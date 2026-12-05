@@ -18,7 +18,7 @@ import {
   alpha,
   useTheme,
 } from '@mui/material'
-import { ReactNode, memo, useMemo, useRef } from 'react'
+import { ReactNode, memo, useMemo } from 'react'
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary'
 import { useTranslation } from 'react-i18next'
 
@@ -29,10 +29,7 @@ import { useVerge } from '@/hooks/use-verge'
 import { useVisibility } from '@/hooks/use-visibility'
 import parseTraffic from '@/utils/parse-traffic'
 
-import {
-  EnhancedCanvasTrafficGraph,
-  type EnhancedCanvasTrafficGraphRef,
-} from './enhanced-canvas-traffic-graph'
+import { EnhancedCanvasTrafficGraph } from './enhanced-canvas-traffic-graph'
 
 interface StatCardProps {
   icon: ReactNode
@@ -67,17 +64,21 @@ const CompactStatCard = memo(
         sx={{
           display: 'flex',
           alignItems: 'center',
-          borderRadius: 2,
-          bgcolor: alpha(colorValue, 0.05),
-          border: `1px solid ${alpha(colorValue, 0.15)}`,
-          padding: '8px',
-          transition: 'all 0.2s ease-in-out',
+          borderRadius: '10px',
+          bgcolor: alpha(
+            colorValue,
+            theme.palette.mode === 'dark' ? 0.08 : 0.05,
+          ),
+          border: `1px solid ${alpha(colorValue, theme.palette.mode === 'dark' ? 0.2 : 0.14)}`,
+          padding: '9px 10px',
+          transition:
+            'background-color 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms cubic-bezier(0.2, 0, 0, 1)',
           cursor: onClick ? 'pointer' : 'default',
           '&:hover': onClick
             ? {
-                bgcolor: alpha(colorValue, 0.1),
-                border: `1px solid ${alpha(colorValue, 0.3)}`,
-                boxShadow: `0 4px 8px rgba(0,0,0,0.05)`,
+                bgcolor: alpha(colorValue, 0.12),
+                border: `1px solid ${alpha(colorValue, 0.32)}`,
+                boxShadow: 'var(--shadow-card)',
               }
             : {},
         }}
@@ -87,16 +88,19 @@ const CompactStatCard = memo(
         <Grid
           component="div"
           sx={{
-            mr: 1,
-            ml: '2px',
+            mr: 1.25,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             width: 32,
             height: 32,
-            borderRadius: '50%',
-            bgcolor: alpha(colorValue, 0.1),
+            borderRadius: '9px',
+            bgcolor: alpha(
+              colorValue,
+              theme.palette.mode === 'dark' ? 0.16 : 0.12,
+            ),
             color: colorValue,
+            flexShrink: 0,
           }}
         >
           {icon}
@@ -104,21 +108,36 @@ const CompactStatCard = memo(
 
         {/* 文本内容 */}
         <Grid component="div" sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary" noWrap>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            noWrap
+            sx={{ display: 'block', lineHeight: 1.25 }}
+          >
             {title}
           </Typography>
           <Grid
             component="div"
-            sx={{ display: 'flex', alignItems: 'baseline' }}
+            sx={{ display: 'flex', alignItems: 'baseline', mt: 0.15 }}
           >
             <Typography
               variant="body1"
               noWrap
-              sx={{ mr: 0.5, fontWeight: 'bold' }}
+              sx={{
+                mr: 0.5,
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                fontVariantNumeric: 'tabular-nums',
+                lineHeight: 1.25,
+              }}
             >
               {value}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontVariantNumeric: 'tabular-nums' }}
+            >
               {unit}
             </Typography>
           </Grid>
@@ -186,9 +205,7 @@ const TrafficFallback = ({ error, resetErrorBoundary }: FallbackProps) => {
 
 export const EnhancedTrafficStats = () => {
   const { t } = useTranslation()
-  const theme = useTheme()
   const { verge } = useVerge()
-  const trafficRef = useRef<EnhancedCanvasTrafficGraphRef>(null)
   const pageVisible = useVisibility()
 
   // 是否显示流量图表
@@ -242,20 +259,20 @@ export const EnhancedTrafficStats = () => {
       <Paper
         elevation={0}
         sx={{
-          height: 130,
+          height: 136,
           cursor: 'pointer',
-          border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-          borderRadius: 2,
+          border: '1px solid var(--border-subtle)',
+          borderRadius: '10px',
           overflow: 'hidden',
+          bgcolor: 'var(--surface-subtle)',
         }}
-        onClick={() => trafficRef.current?.toggleStyle()}
       >
         <div style={{ height: '100%', position: 'relative' }}>
-          <EnhancedCanvasTrafficGraph ref={trafficRef} />
+          <EnhancedCanvasTrafficGraph />
         </div>
       </Paper>
     )
-  }, [trafficGraph, pageVisible, theme.palette.divider])
+  }, [trafficGraph, pageVisible])
 
   // 使用useMemo计算统计卡片配置
   const statCards = useMemo(() => {

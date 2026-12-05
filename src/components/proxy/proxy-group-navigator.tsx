@@ -1,4 +1,4 @@
-import { Box, Button, Tooltip } from '@mui/material'
+import { alpha, Box, Button, Tooltip } from '@mui/material'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 interface ProxyGroupNavigatorProps {
@@ -91,19 +91,21 @@ export const ProxyGroupNavigator = ({
 
   return (
     <Box
-      sx={{
+      sx={(theme) => ({
         position: 'absolute',
-        right: 2,
+        right: 6,
         top: '50%',
         transform: 'translateY(-50%)',
         zIndex: 10,
         display: 'flex',
         flexDirection: 'column',
         gap: 0.25,
-        bgcolor: 'transparent',
-        borderRadius: 0.5,
-        boxShadow: 0,
-        p: 0.25,
+        bgcolor: alpha(theme.palette.background.paper, 0.82),
+        backdropFilter: 'blur(8px)',
+        border: '1px solid var(--border-subtle)',
+        borderRadius: '10px',
+        boxShadow: 'var(--shadow-card)',
+        p: 0.4,
         maxHeight: '70vh',
         overflowY: 'auto',
         scrollbarWidth: 'none',
@@ -112,7 +114,7 @@ export const ProxyGroupNavigator = ({
           height: 0,
         },
         minWidth: 'auto',
-      }}
+      })}
     >
       {processedGroups.map(({ name, displayChar }) => (
         <Tooltip key={name} title={name} placement="left" arrow>
@@ -125,20 +127,20 @@ export const ProxyGroupNavigator = ({
             onMouseLeave={handleButtonLeave}
             onBlur={handleButtonLeave}
             sx={{
-              minWidth: 28,
-              minHeight: 28,
-              width: 28,
-              height: 28,
-              fontSize: '12px',
+              minWidth: 26,
+              minHeight: 26,
+              width: 26,
+              height: 26,
+              fontSize: '11.5px',
               fontWeight: 600,
               padding: 0,
-              borderRadius: 0.25,
+              borderRadius: '6px',
               color: 'text.secondary',
               textAlign: 'center',
               justifyContent: 'center',
               textTransform: 'none',
               '&:hover': {
-                bgcolor: 'primary.light',
+                bgcolor: 'primary.main',
                 color: 'primary.contrastText',
               },
             }}

@@ -9,14 +9,14 @@ use std::{
 use tauri::Manager as _;
 
 #[cfg(not(debug_assertions))]
-pub static APP_ID: &str = "io.github.jacobxq.clash-verge-appproxy";
+pub static APP_ID: &str = "com.proxydeck.desktop";
 #[cfg(not(debug_assertions))]
-pub static BACKUP_DIR: &str = "clash-verge-appproxy-backup";
+pub static BACKUP_DIR: &str = "proxydeck-backup";
 
 #[cfg(debug_assertions)]
-pub static APP_ID: &str = "io.github.jacobxq.clash-verge-appproxy.dev";
+pub static APP_ID: &str = "com.proxydeck.desktop.dev";
 #[cfg(debug_assertions)]
-pub static BACKUP_DIR: &str = "clash-verge-appproxy-backup-dev";
+pub static BACKUP_DIR: &str = "proxydeck-backup-dev";
 
 pub static CLASH_CONFIG: &str = "config.yaml";
 pub static VERGE_CONFIG: &str = "verge.yaml";
@@ -31,8 +31,39 @@ pub fn app_home_dir() -> Result<PathBuf> {
         .ok_or_else(|| anyhow::anyhow!("Failed to get the app home directory"))
 }
 
+fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let file_name = entry.file_name();
+        let name = file_name.to_string_lossy();
+        if name.starts_with("singleton-instance") || name == ".DS_Store" {
+            continue;
+        }
+        let path = entry.path();
+        let target = dst.join(&file_name);
+        let file_type = entry.file_type()?;
+        if file_type.is_dir() {
+            copy_dir_recursive(&path, &target)?;
+        } else if file_type.is_file() {
+            fs::copy(&path, &target)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn preinit_app_data_dir() -> Result<PathBuf> {
-    app_home_dir()
+    let dir = app_home_dir()?;
+    if !dir.exists() {
+        // Previous bundle id of this fork; carry profiles over when the app is renamed.
+        if let Some(legacy_root) = ::dirs::data_dir() {
+            let legacy = legacy_root.join("com.vergestudio.desktop");
+            if legacy.exists() {
+                let _ = copy_dir_recursive(&legacy, &dir);
+            }
+        }
+    }
+    Ok(dir)
 }
 
 pub fn app_resources_dir() -> Result<PathBuf> {
@@ -259,7 +290,7 @@ mod ipc_tests {
     #[test]
     fn sidecar_ipc_stays_in_the_app_root() {
         let identity = OwnerIdentity::Unix { uid: 501, gid: 20 };
-        let app_root = Path::new("/home/test/.local/share/io.github.jacobxq.clash-verge-appproxy");
+        let app_root = Path::new("/home/test/.local/share/com.proxydeck.desktop");
         let path = sidecar_ipc_path_for(app_root, &identity);
 
         assert_eq!(path, app_root.join("verge-mihomo.sock"));
@@ -280,7 +311,7 @@ mod ipc_tests {
     fn sidecar_ipc_ignores_long_app_root_and_fits_sockaddr_un() -> anyhow::Result<()> {
         let identity = OwnerIdentity::Unix { uid: 501, gid: 20 };
         let app_root =
-            Path::new("/Users/support/Library/Application Support/io.github.jacobxq.clash-verge-appproxy.dev");
+            Path::new("/Users/support/Library/Application Support/com.proxydeck.desktop.dev");
         let path = sidecar_ipc_path_for(app_root, &identity)?;
 
         assert!(!path.starts_with(app_root));

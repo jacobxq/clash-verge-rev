@@ -23,6 +23,14 @@ export const commands = {
     __TAURI_INVOKE<string[]>('get_network_interfaces'),
   getSystemHostname: () => __TAURI_INVOKE<string>('get_system_hostname'),
   getInstalledApps: () => __TAURI_INVOKE<InstalledApp[]>('get_installed_apps'),
+  getDefaultProxyDomains: () =>
+    __TAURI_INVOKE<string[]>('get_default_proxy_domains'),
+  /**
+   *  Processes that selected apps reach the network through without running inside their
+   *  own bundle, so a bundle path rule alone leaves those requests direct.
+   */
+  getProcessCatalog: () =>
+    __TAURI_INVOKE<ProcessEntry[]>('get_process_catalog'),
   restartApp: () => __TAURI_INVOKE<null>('restart_app'),
   installUpdate: (
     version: string,
@@ -424,9 +432,12 @@ export type IVerge_Deserialize = {
   sysproxy_tray_icon?: boolean | null
   tun_tray_icon?: boolean | null
   enable_tun_mode?: boolean | null
-  /**  Route only the selected applications through the proxy. */
-  enable_app_proxy?: boolean | null
   app_proxy_apps?: AppProxyApp_Deserialize[] | null
+  app_proxy_domains?: string[] | null
+  /**  Process names from the process catalog that should be routed like a selected app. */
+  app_proxy_processes?: string[] | null
+  /**  Domains and address ranges that must stay direct, ahead of every other rule. */
+  app_proxy_direct?: string[] | null
   enable_auto_launch?: boolean | null
   enable_silent_start?: boolean | null
   enable_system_proxy?: boolean | null
@@ -518,9 +529,12 @@ export type IVerge_Serialize = {
   sysproxy_tray_icon: boolean | null
   tun_tray_icon: boolean | null
   enable_tun_mode: boolean | null
-  /**  Route only the selected applications through the proxy. */
-  enable_app_proxy: boolean | null
   app_proxy_apps?: AppProxyApp_Serialize[]
+  app_proxy_domains?: string[]
+  /**  Process names from the process catalog that should be routed like a selected app. */
+  app_proxy_processes?: string[]
+  /**  Domains and address ranges that must stay direct, ahead of every other rule. */
+  app_proxy_direct?: string[]
   enable_auto_launch: boolean | null
   enable_silent_start: boolean | null
   enable_system_proxy: boolean | null
@@ -817,6 +831,20 @@ export type PrfSelected_Serialize = {
   name: string | null
   now: string | null
 }
+
+/**
+ *  A selectable process that is not an application bundle: a command-line tool the
+ *  selected apps spawn, or a system process that makes requests on their behalf.
+ */
+export type ProcessEntry = {
+  /**  Stable identifier; the frontend resolves localized text from it. */
+  id: string
+  /**  Matched by `PROCESS-NAME-REGEX` as a prefix, so `git` also covers `git-remote-https`. */
+  process: string
+  kind: ProcessEntryKind
+}
+
+export type ProcessEntryKind = 'cli-tool' | 'shared-process'
 
 export type ProfileCreate = ProfileCreate_Serialize | ProfileCreate_Deserialize
 

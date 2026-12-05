@@ -9,7 +9,7 @@ import { setPreloadConfig } from '../../src/services/preload'
 import { swrConfig } from '../../src/services/query-client'
 import { AppStoreProvider } from '../../src/store/app-store'
 
-import '../../src/assets/styles/page.scss'
+import '../../src/styles/page.scss'
 
 const root = document.getElementById('root')!
 document.body.style.cssText = 'margin:0;font:14px -apple-system,sans-serif'

@@ -718,6 +718,17 @@ export interface TranslationResources {
         }
       }
       page: {
+        actions: {
+          resetDefaults: string
+        }
+        fields: {
+          addDomainPlaceholder: string
+          searchDomains: string
+        }
+        messages: {
+          resetDone: string
+          updated: string
+        }
         provider: {
           actions: {
             update: string
@@ -725,6 +736,11 @@ export interface TranslationResources {
           }
           dialogTitle: string
           trigger: string
+        }
+        tabs: {
+          apps: string
+          domains: string
+          effective: string
         }
         title: string
       }
@@ -912,10 +928,54 @@ export interface TranslationResources {
             manage: string
             optionalTun: string
           }
+          catalog: {
+            brew: {
+              detail: string
+              title: string
+              warning: string
+            }
+            cliTools: string
+            curl: {
+              detail: string
+              title: string
+              warning: string
+            }
+            git: {
+              detail: string
+              title: string
+              warning: string
+            }
+            hint: string
+            node: {
+              detail: string
+              title: string
+              warning: string
+            }
+            python: {
+              detail: string
+              title: string
+              warning: string
+            }
+            sharedProcesses: string
+            title: string
+            webkit: {
+              detail: string
+              title: string
+              warning: string
+            }
+          }
           description: string
+          direct: {
+            empty: string
+            hint: string
+            invalid: string
+            placeholder: string
+            title: string
+          }
           fields: {
             added: string
-            enable: string
+            domainPlaceholder: string
+            domains: string
             installedApps: string
             manual: string
             processName: string
@@ -925,7 +985,10 @@ export interface TranslationResources {
           messages: {
             applied: string
             duplicate: string
+            duplicateDomain: string
             empty: string
+            emptyDomains: string
+            invalidDomain: string
             invalidProcess: string
             loadFailed: string
           }

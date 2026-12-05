@@ -1,4 +1,4 @@
-import { Alert, AlertTitle, Box, Button, Stack } from '@mui/material'
+import { Box, Button, Paper, Stack, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,6 +8,7 @@ import { useSystemState } from '@/hooks/use-system-state'
 import { useAppRefreshers } from '@/providers/app-data-context'
 import { openLogsDir, restartCore } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
+import { ProxyStatusIllustration } from '@/ui/icons/illustrations'
 
 import type { ProxyEmptyStateReason } from './proxy-empty-state-model'
 
@@ -65,22 +66,43 @@ export const ProxyEmptyState = ({ reason }: Props) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        p: 2,
+        p: 3,
       }}
     >
-      <Alert
-        severity="warning"
-        variant="outlined"
-        sx={{ width: '100%', maxWidth: 640 }}
+      <Paper
+        elevation={0}
+        sx={{
+          width: '100%',
+          maxWidth: 460,
+          p: 3,
+          borderRadius: '14px',
+          bgcolor: 'background.paper',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-card)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          gap: 1.25,
+        }}
       >
-        <AlertTitle>{title}</AlertTitle>
-        {description}
+        <ProxyStatusIllustration />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, mt: 0.5 }}>
+          {title}
+        </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ lineHeight: 1.55 }}
+        >
+          {description}
+        </Typography>
 
         <Stack
           direction="row"
           spacing={1}
           useFlexGap
-          sx={{ mt: 2, flexWrap: 'wrap' }}
+          sx={{ mt: 1.5, flexWrap: 'wrap', justifyContent: 'center' }}
         >
           {showProfiles && (
             <Button
@@ -113,7 +135,7 @@ export const ProxyEmptyState = ({ reason }: Props) => {
             </>
           )}
         </Stack>
-      </Alert>
+      </Paper>
     </Box>
   )
 }

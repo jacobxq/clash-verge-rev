@@ -43,6 +43,7 @@ import {
   ProxyGroupNavigator,
 } from './proxy-group-navigator'
 import { ProxyRender } from './proxy-render'
+import { ProxySplitView } from './proxy-split-view'
 import type { HeadState } from './use-head-state'
 import {
   PROXY_GROUP_HEADER_SENSORS,
@@ -85,6 +86,7 @@ function useStableCallback<T extends (...args: any[]) => any>(fn: T): T {
 
 interface Props {
   mode: string
+  layoutMode?: 'split' | 'list'
   isChainMode?: boolean
   chainConfigItems?: ProxyChainItem[] | null
   onExitChainMode: () => void
@@ -110,6 +112,8 @@ function useProxyRenderState(
   const { proxyView } = useProxiesData()
   const {
     renderList,
+    renderGroups,
+    headStates,
     onProxies,
     onHeadState: setListHeadState,
   } = useRenderList(mode, isChainMode, activeSelectedGroup)
@@ -193,6 +197,8 @@ function useProxyRenderState(
   return {
     verge,
     renderList,
+    renderGroups,
+    headStates,
     onProxies,
     onHeadState,
     setHeadState: setListHeadState,
@@ -390,12 +396,17 @@ function ChainProxyGroups(props: {
   )
 }
 
-function NormalProxyGroups(props: { mode: string }) {
-  const { mode } = props
+function NormalProxyGroups(props: {
+  mode: string
+  layoutMode: 'split' | 'list'
+}) {
+  const { mode, layoutMode } = props
   const stickyListRef = useRef<StickyVirtualListHandle>(null)
   const {
     verge,
     renderList,
+    renderGroups,
+    headStates,
     onProxies,
     onHeadState,
     setHeadState,
@@ -642,6 +653,22 @@ function NormalProxyGroups(props: { mode: string }) {
 
   if (!hasRenderableItems(renderList)) return emptyList
 
+  if (
+    layoutMode === 'split' &&
+    mode === 'rule' &&
+    renderGroups.some((g) => !g.hidden)
+  ) {
+    return (
+      <ProxySplitView
+        groups={renderGroups}
+        headStates={headStates}
+        onHeadState={onHeadState}
+        onCheckAll={handleCheckAll}
+        onChangeProxy={handleChangeProxy}
+      />
+    )
+  }
+
   return (
     <div style={{ position: 'relative', height: '100%' }}>
       <DragDropProvider
@@ -673,7 +700,13 @@ function NormalProxyGroups(props: { mode: string }) {
 }
 
 export const ProxyGroups = (props: Props) => {
-  const { mode, isChainMode = false, chainConfigItems, onExitChainMode } = props
+  const {
+    mode,
+    layoutMode = 'split',
+    isChainMode = false,
+    chainConfigItems,
+    onExitChainMode,
+  } = props
   const { profiles, isLoading: isProfilesLoading } = useProfiles()
   const { isProxyViewPending } = useProxiesData()
   const { isRunningModePending } = useSystemData()
@@ -701,7 +734,7 @@ export const ProxyGroups = (props: Props) => {
           onExitChainMode={onExitChainMode}
         />
       ) : (
-        <NormalProxyGroups mode={mode} />
+        <NormalProxyGroups mode={mode} layoutMode={layoutMode} />
       )
   }
 }

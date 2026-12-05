@@ -8,7 +8,23 @@
         "update": "更新"
       }
     },
-    "title": "规则"
+    "title": "规则",
+    "tabs": {
+      "domains": "代理网站列表",
+      "apps": "定向应用",
+      "effective": "生效规则"
+    },
+    "fields": {
+      "addDomainPlaceholder": "输入域名（支持空格或逗号批量添加，如 google.com）",
+      "searchDomains": "搜索代理网站列表"
+    },
+    "actions": {
+      "resetDefaults": "恢复默认"
+    },
+    "messages": {
+      "updated": "代理规则已更新",
+      "resetDone": "已恢复默认代理网站列表"
+    }
   },
   "feedback": {
     "notifications": {

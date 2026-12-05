@@ -1072,11 +1072,15 @@ export const CurrentProxyCard = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              p: 1,
-              mb: 2,
-              borderRadius: 1,
-              bgcolor: alpha(theme.palette.primary.main, 0.05),
-              border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
+              px: 1.5,
+              py: 1.25,
+              mb: 1.75,
+              borderRadius: '10px',
+              bgcolor: alpha(
+                theme.palette.primary.main,
+                theme.palette.mode === 'dark' ? 0.1 : 0.05,
+              ),
+              border: `1px solid ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.24 : 0.14)}`,
             }}
           >
             <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -1084,19 +1088,25 @@ export const CurrentProxyCard = () => {
                 variant="body1"
                 noWrap
                 title={currentProxy?.name}
-                sx={{ fontWeight: 'medium' }}
+                sx={{ fontWeight: 600, fontSize: '0.95rem' }}
               >
                 {currentProxy?.name ??
                   t('home.components.currentProxy.labels.noActiveNode')}
               </Typography>
 
               <Box
-                sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 0.5,
+                  mt: 0.5,
+                }}
               >
                 <Typography
                   variant="caption"
                   color="text.secondary"
-                  sx={{ mr: 1 }}
+                  sx={{ mr: 0.5, fontWeight: 500 }}
                 >
                   {currentProxy?.type}
                 </Typography>
@@ -1105,7 +1115,6 @@ export const CurrentProxyCard = () => {
                     size="small"
                     label={t('home.components.currentProxy.labels.globalMode')}
                     color="primary"
-                    sx={{ mr: 0.5 }}
                   />
                 )}
                 {isDirectMode && (
@@ -1113,7 +1122,6 @@ export const CurrentProxyCard = () => {
                     size="small"
                     label={t('home.components.currentProxy.labels.directMode')}
                     color="success"
-                    sx={{ mr: 0.5 }}
                   />
                 )}
                 {currentProxy?.udp && (
@@ -1139,7 +1147,12 @@ export const CurrentProxyCard = () => {
                 size="small"
                 label={delayManager.formatDelay(currentDelay)}
                 color={convertDelayColor(currentDelay)}
-                sx={{ flexShrink: 0, ml: 1 }}
+                sx={{
+                  flexShrink: 0,
+                  ml: 1,
+                  fontWeight: 600,
+                  fontVariantNumeric: 'tabular-nums',
+                }}
               />
             )}
           </Box>

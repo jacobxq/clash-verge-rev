@@ -129,6 +129,8 @@ export function ClashCoreViewer({ ref }: { ref?: Ref<DialogRef> }) {
   return (
     <BaseDialog
       open={open}
+      presentation="drawer"
+      drawerWidth="default"
       title={
         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
           {t('settings.sections.clash.form.fields.clashCore')}

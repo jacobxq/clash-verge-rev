@@ -128,6 +128,8 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
     <BaseDialog
       open={open}
       title={t('settings.components.verge.layout.title')}
+      presentation="drawer"
+      drawerWidth="wide"
       contentSx={{ width: 450 }}
       disableOk
       cancelBtn={t('shared.actions.close')}

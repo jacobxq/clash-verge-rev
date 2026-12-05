@@ -67,11 +67,19 @@ pub struct IVerge {
 
     pub enable_tun_mode: Option<bool>,
 
-    /// Route only the selected applications through the proxy.
-    pub enable_app_proxy: Option<bool>,
-
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app_proxy_apps: Option<Vec<AppProxyApp>>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_proxy_domains: Option<Vec<String>>,
+
+    /// Process names from the process catalog that should be routed like a selected app.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_proxy_processes: Option<Vec<String>>,
+
+    /// Domains and address ranges that must stay direct, ahead of every other rule.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_proxy_direct: Option<Vec<String>>,
 
     pub enable_auto_launch: Option<bool>,
 
@@ -213,6 +221,116 @@ pub struct IVerge {
     pub enable_external_controller: Option<bool>,
 }
 
+pub const DEFAULT_PROXY_DOMAINS: &[&str] = &[
+    // AI / LLM
+    "openai.com",
+    "chatgpt.com",
+    "oaistatic.com",
+    "oaiusercontent.com",
+    "anthropic.com",
+    "claude.ai",
+    "gemini.google.com",
+    "aistudio.google.com",
+    "generativelanguage.googleapis.com",
+    "perplexity.ai",
+    "x.ai",
+    "grok.com",
+    "cursor.sh",
+    "cursor.com",
+    "huggingface.co",
+    "poe.com",
+    // Google
+    "google.com",
+    "googleapis.com",
+    "googleusercontent.com",
+    "googlevideo.com",
+    "gstatic.com",
+    "googlesource.com",
+    "gmail.com",
+    "g.co",
+    "goo.gl",
+    "google.dev",
+    "youtube.com",
+    "youtu.be",
+    "ytimg.com",
+    "ggpht.com",
+    "android.com",
+    "chrome.com",
+    "firebaseio.com",
+    // Dev / Tech
+    "github.com",
+    "githubusercontent.com",
+    "githubassets.com",
+    "github.io",
+    "gitlab.com",
+    "docker.com",
+    "docker.io",
+    "stackoverflow.com",
+    "npmjs.org",
+    "npmjs.com",
+    "pypi.org",
+    "crates.io",
+    "golang.org",
+    "pkg.go.dev",
+    "vercel.com",
+    "netlify.com",
+    "cloudflare.com",
+    "medium.com",
+    "dev.to",
+    "brew.sh",
+    // Social / Messaging / News
+    "x.com",
+    "twitter.com",
+    "twimg.com",
+    "t.co",
+    "telegram.org",
+    "t.me",
+    "telegra.ph",
+    "discord.com",
+    "discordapp.com",
+    "discord.gg",
+    "reddit.com",
+    "redd.it",
+    "instagram.com",
+    "facebook.com",
+    "fbcdn.net",
+    "whatsapp.com",
+    "threads.net",
+    "wikipedia.org",
+    "wikimedia.org",
+    "nytimes.com",
+    "bbc.com",
+    "bloomberg.com",
+    "reuters.com",
+    // Productivity / Media
+    "notion.so",
+    "figma.com",
+    "dropbox.com",
+    "netflix.com",
+    "nflxvideo.net",
+    "spotify.com",
+    "twitch.tv",
+    "vimeo.com",
+    "pixiv.net",
+    "pinterest.com",
+    "archive.org",
+    // DNS over HTTPS. Browsers resolve names themselves, so a direct DoH query returns a
+    // tampered answer and the proxied connection is then sent to a bogus address.
+    "cloudflare-dns.com",
+    "dns.google",
+    "dns.quad9.net",
+    "doh.pub",
+    "alidns.com",
+    "dns.nextdns.io",
+    "dns.adguard.com",
+    "doh.cleanbrowsing.org",
+    "dns0.eu",
+];
+
+pub fn default_proxy_domains() -> Vec<String> {
+    DEFAULT_PROXY_DOMAINS.iter().map(|domain| (*domain).into()).collect()
+}
+
 #[derive(Default, Debug, Clone, Deserialize, Serialize, specta::Type)]
 #[serde(default)]
 pub struct AppProxyApp {
@@ -318,9 +436,12 @@ impl IVerge {
             Ok(path) => match help::read_yaml::<Self>(&path).await {
                 Ok(mut config) => {
                     if let Some(start_page) = config.start_page.clone()
-                        && start_page == "/home"
+                        && matches!(start_page.as_str(), "/home" | "/unlock")
                     {
                         config.start_page = Some(String::from("/"));
+                    }
+                    if config.app_proxy_domains.is_none() {
+                        config.app_proxy_domains = Some(default_proxy_domains());
                     }
                     config
                 }
@@ -360,6 +481,8 @@ impl IVerge {
             common_tray_icon: Some(false),
             sysproxy_tray_icon: Some(false),
             tun_tray_icon: Some(false),
+            enable_tun_mode: None,
+            app_proxy_domains: Some(default_proxy_domains()),
             enable_auto_launch: Some(false),
             enable_silent_start: Some(false),
             enable_hover_jump_navigator: Some(true),
@@ -442,8 +565,10 @@ impl IVerge {
         patch_opt_field!(self, patch, tun_tray_icon);
 
         patch_opt_field!(self, patch, enable_tun_mode);
-        patch_opt_field!(self, patch, enable_app_proxy);
         patch_opt_field!(self, patch, app_proxy_apps);
+        patch_opt_field!(self, patch, app_proxy_domains);
+        patch_opt_field!(self, patch, app_proxy_processes);
+        patch_opt_field!(self, patch, app_proxy_direct);
         patch_opt_field!(self, patch, enable_auto_launch);
         patch_opt_field!(self, patch, enable_silent_start);
         patch_opt_field!(self, patch, enable_hover_jump_navigator);
@@ -531,7 +656,6 @@ mod app_proxy_patch_tests {
     fn app_proxy_fields_survive_a_patch() {
         let mut base = IVerge::default();
         let patch = IVerge {
-            enable_app_proxy: Some(true),
             app_proxy_apps: Some(vec![AppProxyApp {
                 uid: "uid".into(),
                 name: "Safari".into(),
@@ -539,18 +663,24 @@ mod app_proxy_patch_tests {
                 path: "/Applications/Safari.app".into(),
                 enabled: true,
             }]),
+            app_proxy_domains: Some(vec!["example.com".into()]),
             ..Default::default()
         };
 
         base.patch_config(&patch);
 
-        assert_eq!(base.enable_app_proxy, Some(true));
         let apps = base.app_proxy_apps.as_ref().expect("app_proxy_apps should be saved");
         assert_eq!(apps.len(), 1);
         assert_eq!(apps[0].process, "Safari");
+        assert_eq!(
+            base.app_proxy_domains
+                .as_ref()
+                .map(|domains| domains.iter().map(AsRef::as_ref).collect::<Vec<_>>()),
+            Some(vec!["example.com"])
+        );
 
         let yaml = serde_yaml_ng::to_string(&base).expect("IVerge should serialize");
-        assert!(yaml.contains("enable_app_proxy: true"));
         assert!(yaml.contains("app_proxy_apps:"));
+        assert!(yaml.contains("app_proxy_domains:"));
     }
 }

@@ -17,7 +17,7 @@
       },
       "tooltips": {
         "silentStart": "程序启动时以后台模式运行，不显示程序面板",
-        "appProxy": "仅让选中的应用走代理，其他应用保持直连；TUN 模式按需开启"
+        "appProxy": "配置定向走代理的应用和代理网站列表，其余流量保持直连"
       },
       "fields": {
         "autoLaunch": "开机自启",
@@ -514,16 +514,17 @@
       }
     },
     "appProxy": {
-      "title": "应用代理",
-      "description": "选中的应用走代理，其余应用保持直连。只有连接列表看不到进程名时，才需要开启 TUN 模式。",
+      "title": "应用与网站代理",
+      "description": "仅选中的应用（除局域网外全部请求）和代理网站列表内的域名走代理，其余流量保持直连。",
       "fields": {
-        "enable": "让选中的应用走代理",
-        "systemProxyHint": "系统代理已能识别进程；若连接列表看不到进程名，再开启 TUN 模式。",
+        "systemProxyHint": "若部分应用不走系统代理或连接列表看不到进程名，请开启 TUN 模式。",
         "installedApps": "已安装应用",
         "processName": "进程名",
         "search": "搜索已安装应用",
         "manual": "手动输入进程名",
-        "added": "已选应用"
+        "added": "已选应用",
+        "domains": "代理网站列表",
+        "domainPlaceholder": "输入域名（例如 google.com）"
       },
       "actions": {
         "manage": "管理",
@@ -533,11 +534,57 @@
         "enableTunDone": "TUN 模式已开启"
       },
       "messages": {
-        "applied": "应用代理规则已生效",
+        "applied": "代理规则已生效",
         "empty": "尚未添加应用",
+        "emptyDomains": "尚未添加代理网站",
         "duplicate": "该应用已在列表中",
+        "duplicateDomain": "该域名已在列表中",
         "invalidProcess": "进程名不能为空或包含逗号",
+        "invalidDomain": "请输入有效域名，不能包含空格或逗号",
         "loadFailed": "读取已安装应用失败，可手动输入进程名"
+      },
+      "direct": {
+        "title": "强制直连",
+        "hint": "这里的域名和 IP 段永远不走代理，即使来自选中的应用或域名白名单。",
+        "placeholder": "输入域名或 IP 段（例如 bilibili.com、1.2.3.4、2001:db8::/32）",
+        "empty": "尚未添加强制直连条目",
+        "invalid": "请输入域名或 IP 段，不能包含空格或逗号"
+      },
+      "catalog": {
+        "title": "外部工具与共享进程",
+        "hint": "选中的应用常通过自身 bundle 之外的进程访问网络。勾选后，这些进程的请求会与应用一样走代理。",
+        "cliTools": "命令行工具",
+        "sharedProcesses": "共享进程",
+        "git": {
+          "title": "git clone / fetch / push",
+          "detail": "git、git-remote-https、git-remote-http",
+          "warning": "对本机所有 git 命令生效，不限于选中的应用启动的。"
+        },
+        "node": {
+          "title": "node / npm / npx",
+          "detail": "node",
+          "warning": "对本机所有 Node.js 进程生效。"
+        },
+        "python": {
+          "title": "python",
+          "detail": "python、python3",
+          "warning": "对本机所有 Python 进程生效。"
+        },
+        "brew": {
+          "title": "Homebrew",
+          "detail": "brew",
+          "warning": "对本机所有 brew 命令生效。"
+        },
+        "curl": {
+          "title": "curl",
+          "detail": "curl",
+          "warning": "对本机所有 curl 命令生效。"
+        },
+        "webkit": {
+          "title": "Safari 与 WebKit 网络进程",
+          "detail": "com.apple.WebKit.Networking",
+          "warning": "覆盖 WebKit 代任何应用发出的请求，不限于选中的应用。"
+        }
       }
     },
     "dns": {

@@ -2,55 +2,41 @@ import { alpha, Box, styled } from '@mui/material'
 
 export const ProfileBox = styled(Box)(
   ({ theme, 'aria-selected': selected }) => {
-    const { mode, primary, text } = theme.palette
-    const key = `${mode}-${!!selected}`
+    const { mode, primary, text, background } = theme.palette
+    const isSelected = !!selected
 
-    const backgroundColor = mode === 'light' ? '#ffffff' : '#282A36'
-
-    const color = {
-      'light-true': text.secondary,
-      'light-false': text.secondary,
-      'dark-true': alpha(text.secondary, 0.65),
-      'dark-false': alpha(text.secondary, 0.65),
-    }[key]!
-
-    const h2color = {
-      'light-true': primary.main,
-      'light-false': text.primary,
-      'dark-true': primary.main,
-      'dark-false': text.primary,
-    }[key]!
-
-    const borderSelect = {
-      'light-true': {
-        borderLeft: `3px solid ${primary.main}`,
-        width: `calc(100% + 3px)`,
-        marginLeft: `-3px`,
-      },
-      'light-false': {
-        width: '100%',
-      },
-      'dark-true': {
-        borderLeft: `3px solid ${primary.main}`,
-        width: `calc(100% + 3px)`,
-        marginLeft: `-3px`,
-      },
-      'dark-false': {
-        width: '100%',
-      },
-    }[key]
+    const color = mode === 'light' ? text.secondary : alpha(text.secondary, 0.8)
+    const h2color = isSelected ? primary.main : text.primary
 
     return {
       position: 'relative',
       display: 'block',
+      width: '100%',
       cursor: 'pointer',
       textAlign: 'left',
-      padding: '8px 16px',
+      padding: '10px 16px',
       boxSizing: 'border-box',
-      backgroundColor,
-      ...borderSelect,
-      borderRadius: '8px',
+      backgroundColor: isSelected
+        ? mode === 'light'
+          ? alpha(primary.main, 0.055)
+          : alpha(primary.main, 0.14)
+        : background.paper,
+      border: '1px solid',
+      borderColor: isSelected
+        ? alpha(primary.main, mode === 'light' ? 0.32 : 0.42)
+        : 'var(--border-subtle)',
+      boxShadow: isSelected
+        ? `inset 3px 0 0 ${primary.main}, var(--shadow-card)`
+        : 'var(--shadow-card)',
+      borderRadius: '10px',
       color,
+      transition:
+        'background-color 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms cubic-bezier(0.2, 0, 0, 1)',
+      '&:hover': {
+        borderColor: isSelected
+          ? alpha(primary.main, 0.48)
+          : 'var(--border-default)',
+      },
       '& h2': { color: h2color },
     }
   },

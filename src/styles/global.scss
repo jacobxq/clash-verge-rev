@@ -1,0 +1,99 @@
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background-color: var(--surface-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Dedicated layer for custom user background image so foreground text/UI never loses opacity */
+body[data-has-user-bg='true']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--user-background-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-blend-mode: var(--background-blend-mode, normal);
+  opacity: var(--background-opacity, 1);
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+::selection {
+  color: var(--selection-color);
+  background-color: var(--primary-main);
+}
+
+/* Crisp accessible focus ring without mouse click noise */
+:focus-visible {
+  outline: 2px solid var(--primary-main);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary-main);
+  outline-offset: 1px;
+}
+
+/* Unified slim scrollbar */
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+  background: var(--scrollbar-bg);
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background-color: var(--scrollbar-thumb);
+  border: 1.5px solid transparent;
+  background-clip: content-box;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background-color: transparent;
+}
+
+.user-none {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-dnd-dragging] {
+  box-shadow: var(--shadow-dialog) !important;
+  border-radius: var(--radius-md);
+}

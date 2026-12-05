@@ -235,6 +235,8 @@ export const ClashPortViewer = forwardRef<ClashPortViewerRef>((_, ref) => {
     <BaseDialog
       open={open}
       title={t('settings.modals.clashPort.title')}
+      presentation="drawer"
+      drawerWidth="default"
       contentSx={{
         width: 400,
       }}

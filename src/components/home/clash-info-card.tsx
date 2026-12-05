@@ -82,7 +82,10 @@ export const ClashInfoCard = () => {
           <Typography variant="body2" color="text.secondary">
             {t('home.components.clashInfo.fields.mixedPort')}
           </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+          >
             {displayedMixedPort}
           </Typography>
         </Stack>
@@ -91,7 +94,10 @@ export const ClashInfoCard = () => {
           <Typography variant="body2" color="text.secondary">
             {t('home.components.clashInfo.fields.uptime')}
           </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+          >
             {formattedUptime}
           </Typography>
         </Stack>
@@ -100,7 +106,10 @@ export const ClashInfoCard = () => {
           <Typography variant="body2" color="text.secondary">
             {t('home.components.clashInfo.fields.rulesCount')}
           </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+          >
             {rules.length}
           </Typography>
         </Stack>

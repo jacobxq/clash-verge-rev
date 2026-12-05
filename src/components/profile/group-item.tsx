@@ -94,7 +94,7 @@ export const GroupItem = (props: Props) => {
             sx: {
               display: 'flex',
               alignItems: 'center',
-              color: '#ccc',
+              color: 'text.secondary',
             },
           },
         }}
@@ -121,12 +121,13 @@ const ListItemTextChild = styled('span')`
 
 const StyledTypeBox = styled(ListItemTextChild)(({ theme }) => ({
   display: 'inline-block',
-  border: '1px solid #ccc',
-  borderColor: alpha(theme.palette.primary.main, 0.5),
-  color: alpha(theme.palette.primary.main, 0.8),
-  borderRadius: 4,
+  border: `1px solid ${alpha(theme.palette.primary.main, 0.28)}`,
+  backgroundColor: alpha(theme.palette.primary.main, 0.08),
+  color: theme.palette.primary.main,
+  borderRadius: 5,
   fontSize: 10,
-  padding: '0 4px',
+  fontWeight: 600,
+  padding: '0 5px',
   lineHeight: 1.5,
   marginRight: '8px',
 }))

@@ -56,7 +56,6 @@ export const createEventBus = (deps: BusHandlerDeps) => {
         'getVersion',
         'getClashConfig',
         'getClashInfo',
-        'getClashMode',
         'getRuntimeConfig',
         'getRules',
         'getRuleProviders',

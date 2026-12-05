@@ -517,13 +517,14 @@
       "title": "App Proxy",
       "description": "Traffic from selected apps goes through the proxy; everything else stays direct. On macOS, TUN mode must be enabled for process matching.",
       "fields": {
-        "enable": "Route selected apps through the proxy",
         "systemProxyHint": "System proxy can already identify processes. Enable TUN only if the connection list shows no process name.",
         "installedApps": "Installed apps",
         "processName": "Process name",
         "search": "Search installed apps",
         "manual": "Enter a process name manually",
-        "added": "Selected apps"
+        "added": "Selected apps",
+        "domains": "Website whitelist",
+        "domainPlaceholder": "Enter a domain (e.g. openai.com)"
       },
       "actions": {
         "manage": "Manage",
@@ -535,9 +536,55 @@
       "messages": {
         "applied": "App proxy rules applied",
         "empty": "No apps selected yet",
+        "emptyDomains": "No custom domains added yet",
         "duplicate": "This app is already in the list",
+        "duplicateDomain": "This domain is already in the list",
         "invalidProcess": "Enter a process name without commas",
+        "invalidDomain": "Enter a valid domain without spaces or commas",
         "loadFailed": "Could not load installed apps; enter a process name manually"
+      },
+      "direct": {
+        "title": "Always direct",
+        "hint": "Domains and IP ranges listed here never go through the proxy, even from a selected app or a whitelisted domain.",
+        "placeholder": "Enter a domain or IP range (e.g. bilibili.com, 1.2.3.4, 2001:db8::/32)",
+        "empty": "No always-direct entries yet",
+        "invalid": "Enter a domain or IP range without spaces or commas"
+      },
+      "catalog": {
+        "title": "Tools and shared processes",
+        "hint": "Selected apps often reach the network through processes outside their own bundle. Ticked entries are routed like the app itself.",
+        "cliTools": "Command-line tools",
+        "sharedProcesses": "Shared processes",
+        "git": {
+          "title": "git clone / fetch / push",
+          "detail": "git, git-remote-https, git-remote-http",
+          "warning": "Applies to every git command on this machine, not only the ones a selected app starts."
+        },
+        "node": {
+          "title": "node / npm / npx",
+          "detail": "node",
+          "warning": "Applies to every Node.js process on this machine."
+        },
+        "python": {
+          "title": "python",
+          "detail": "python, python3",
+          "warning": "Applies to every Python process on this machine."
+        },
+        "brew": {
+          "title": "Homebrew",
+          "detail": "brew",
+          "warning": "Applies to every brew command on this machine."
+        },
+        "curl": {
+          "title": "curl",
+          "detail": "curl",
+          "warning": "Applies to every curl command on this machine."
+        },
+        "webkit": {
+          "title": "Safari and WebKit networking",
+          "detail": "com.apple.WebKit.Networking",
+          "warning": "Covers the requests WebKit makes on behalf of any app, not only a selected one."
+        }
       }
     },
     "dns": {

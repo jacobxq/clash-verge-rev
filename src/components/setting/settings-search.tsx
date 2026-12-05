@@ -26,12 +26,14 @@ const OS = getSystem()
 
 export function SettingsSearch({
   children,
+  onLocate,
 }: {
   children: (
     header: ReactNode,
     results: ReactNode,
     hidden: boolean,
   ) => ReactNode
+  onLocate?: (entry: SettingEntry) => void
 }) {
   const { t } = useTranslation()
   const [registry] = useState(() => new Set<SearchDialog>())
@@ -82,6 +84,7 @@ export function SettingsSearch({
   }
   const locate = (entry: SettingEntry) => {
     cancelLocateRef.current()
+    onLocate?.(entry)
     if (!showPage) resultScrollRef.current = scroller()?.scrollTop ?? 0
     if (entry.dialog) {
       const handles = [...registry].filter(
@@ -291,7 +294,7 @@ export function SettingsSearch({
       <GlobalStyles
         styles={{
           '[data-search-highlight]': {
-            outline: '2px solid #6b70e8',
+            outline: '2px solid var(--primary-main)',
             outlineOffset: -2,
           },
         }}

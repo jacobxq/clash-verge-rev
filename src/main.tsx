@@ -1,4 +1,4 @@
-import './assets/styles/index.scss'
+import './styles/index.scss'
 
 import { ResizeObserver } from '@juggle/resize-observer'
 import React from 'react'

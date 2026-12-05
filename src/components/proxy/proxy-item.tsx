@@ -31,21 +31,25 @@ interface Props {
 }
 
 const Widget = styled(Box)(() => ({
-  padding: '3px 6px',
-  fontSize: 14,
-  borderRadius: '4px',
+  padding: '2px 7px',
+  fontSize: 12.5,
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
+  borderRadius: '6px',
+  transition: 'background-color 140ms cubic-bezier(0.2, 0, 0, 1)',
 }))
 
 const TypeBox = styled('span')(({ theme }) => ({
   display: 'inline-block',
-  border: '1px solid #ccc',
-  borderColor: alpha(theme.palette.text.secondary, 0.36),
-  color: alpha(theme.palette.text.secondary, 0.42),
-  borderRadius: 4,
+  border: `1px solid ${alpha(theme.palette.text.secondary, 0.24)}`,
+  backgroundColor: alpha(theme.palette.text.secondary, 0.06),
+  color: theme.palette.text.secondary,
+  borderRadius: 5,
   fontSize: 10,
+  fontWeight: 500,
   marginRight: '4px',
-  padding: '0 2px',
-  lineHeight: 1.25,
+  padding: '0 5px',
+  lineHeight: 1.45,
 }))
 
 export const ProxyItem = (props: Props) => {
@@ -57,7 +61,6 @@ export const ProxyItem = (props: Props) => {
   const type = unresolved ? member.ref.reason : (details?.type ?? '')
   const now = member.kind === 'group' ? member.group.now : undefined
 
-  // -1/<=0 为不显示，-2 为 loading
   const { delayValue, isPreset, timeout, onDelay } = useProxyDelayState(
     member,
     group.name,
@@ -71,28 +74,46 @@ export const ProxyItem = (props: Props) => {
         selected={!unresolved && selected}
         onClick={unresolved ? undefined : () => onClick?.(member)}
         sx={[
-          { borderRadius: 1 },
-          ({ palette: { mode, primary } }) => {
-            const bgcolor = mode === 'light' ? '#ffffff' : '#24252f'
+          {
+            borderRadius: '10px',
+            border: '1px solid var(--border-subtle)',
+            marginBottom: '8px',
+            height: '44px',
+            px: 1.5,
+            transition:
+              'background-color 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms cubic-bezier(0.2, 0, 0, 1)',
+          },
+          ({ palette: { mode, primary, background } }) => {
             const selectColor = mode === 'light' ? primary.main : primary.light
-            const showDelay = delayValue > 0
+            const showDelay = delayValue >= 0
 
             return {
+              backgroundColor: background.paper,
+              '&:hover': {
+                borderColor: 'var(--border-default)',
+                backgroundColor:
+                  mode === 'light' ? '#F8FAFC' : 'rgba(255, 255, 255, 0.04)',
+              },
               '&:hover .the-check': { display: !showDelay ? 'block' : 'none' },
               '&:hover .the-delay': { display: showDelay ? 'block' : 'none' },
               '&:hover .the-icon': { display: 'none' },
               '&.Mui-selected': {
-                width: `calc(100% + 3px)`,
-                marginLeft: `-3px`,
-                borderLeft: `3px solid ${selectColor}`,
+                boxShadow: `inset 3px 0 0 ${selectColor}`,
+                borderColor: alpha(
+                  primary.main,
+                  mode === 'light' ? 0.28 : 0.36,
+                ),
                 bgcolor:
                   mode === 'light'
-                    ? alpha(primary.main, 0.15)
-                    : alpha(primary.main, 0.35),
+                    ? alpha(primary.main, 0.09)
+                    : alpha(primary.main, 0.2),
               },
-              backgroundColor: bgcolor,
-              marginBottom: '8px',
-              height: '40px',
+              '&.Mui-selected:hover': {
+                bgcolor:
+                  mode === 'light'
+                    ? alpha(primary.main, 0.13)
+                    : alpha(primary.main, 0.26),
+              },
             }
           },
         ]}
@@ -105,7 +126,8 @@ export const ProxyItem = (props: Props) => {
                 sx={{
                   display: 'inline-block',
                   marginRight: '8px',
-                  fontSize: '14px',
+                  fontSize: '13.5px',
+                  fontWeight: selected ? 600 : 500,
                   color: 'text.primary',
                 }}
               >
@@ -154,16 +176,15 @@ export const ProxyItem = (props: Props) => {
                 void onDelay()
               }}
               sx={({ palette }) => ({
-                display: 'none', // hover 时显示
-                ':hover': { bgcolor: alpha(palette.primary.main, 0.15) },
+                display: 'none',
+                ':hover': { bgcolor: alpha(palette.primary.main, 0.14) },
               })}
             >
               {t('shared.actions.check')}
             </Widget>
           )}
 
-          {!unresolved && delayValue > 0 && (
-            // 显示延迟
+          {!unresolved && delayValue >= 0 && (
             <Widget
               className="the-delay"
               onClick={(e) => {
@@ -173,19 +194,42 @@ export const ProxyItem = (props: Props) => {
               }}
               sx={({ palette }) => ({
                 color: delayManager.formatDelayColor(delayValue, timeout),
-                ':hover': { bgcolor: alpha(palette.primary.main, 0.15) },
+                ':hover': { bgcolor: alpha(palette.primary.main, 0.14) },
               })}
             >
               {delayManager.formatDelay(delayValue, timeout)}
             </Widget>
           )}
 
-          {!unresolved && delayValue !== -2 && delayValue <= 0 && selected && (
-            // 展示已选择的 icon
-            <CheckCircleOutlineRounded
-              className="the-icon"
-              sx={{ fontSize: 16 }}
-            />
+          {!unresolved &&
+            type !== 'Direct' &&
+            delayValue !== -2 &&
+            delayValue < 0 &&
+            selected && (
+              <CheckCircleOutlineRounded
+                className="the-icon"
+                sx={{ fontSize: 17 }}
+              />
+            )}
+
+          {!unresolved && group.fixed && group.fixed === name && (
+            <Box
+              component="span"
+              title={
+                group.type === 'URLTest'
+                  ? t('proxies.page.labels.delayCheckReset')
+                  : ''
+              }
+              sx={{
+                ml: 0.75,
+                fontSize: 12,
+                lineHeight: 1,
+                filter: name === group.now ? 'none' : 'grayscale(1)',
+                opacity: name === group.now ? 1 : 0.65,
+              }}
+            >
+              📌
+            </Box>
           )}
         </ListItemIcon>
       </ListItemButton>

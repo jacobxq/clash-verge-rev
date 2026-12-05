@@ -1,5 +1,5 @@
 import { ClearRounded } from '@mui/icons-material'
-import { Box, SvgIcon, TextField, styled, IconButton } from '@mui/material'
+import { alpha, Box, IconButton, styled, TextField } from '@mui/material'
 import Tooltip from '@mui/material/Tooltip'
 import {
   type ChangeEvent,
@@ -12,9 +12,11 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import matchCaseIcon from '@/assets/image/component/match_case.svg?react'
-import matchWholeWordIcon from '@/assets/image/component/match_whole_word.svg?react'
-import UseRegularExpressionIcon from '@/assets/image/component/use_regular_expression.svg?react'
+import {
+  MatchCaseIcon,
+  MatchWholeWordIcon,
+  RegexIcon,
+} from '@/ui/icons/search-icons'
 import { buildRegex, compileStringMatcher } from '@/utils/search-matcher'
 
 export type SearchState = {
@@ -42,25 +44,12 @@ type SearchProps = {
 
 const StyledTextField = styled(TextField)(({ theme }) => ({
   '& .MuiInputBase-root': {
-    background: theme.palette.mode === 'light' ? '#fff' : undefined,
+    backgroundColor:
+      theme.palette.mode === 'light' ? '#FFFFFF' : 'rgba(255, 255, 255, 0.04)',
     paddingRight: '4px',
-  },
-  "& .MuiInputBase-root svg[aria-label='active'] path": {
-    fill: theme.palette.primary.light,
-  },
-  "& .MuiInputBase-root svg[aria-label='inactive'] path": {
-    fill: '#A7A7A7',
+    borderRadius: 8,
   },
 }))
-
-const iconStyle = {
-  style: {
-    height: '24px',
-    width: '24px',
-    cursor: 'pointer',
-  } as React.CSSProperties,
-  inheritViewBox: true,
-}
 
 const useControllableState = <T,>(options: {
   controlled: T | undefined
@@ -82,6 +71,28 @@ const useControllableState = <T,>(options: {
   return [value, setValue] as const
 }
 
+const toggleBtnSx = (active: boolean) => ({
+  width: 24,
+  height: 24,
+  borderRadius: '6px',
+  p: 0.35,
+  color: active ? 'primary.main' : 'text.secondary',
+  bgcolor: (theme: { palette: { primary: { main: string } } }) =>
+    active ? alpha(theme.palette.primary.main, 0.14) : 'transparent',
+  transition:
+    'background-color 120ms cubic-bezier(0.2, 0, 0, 1), color 120ms cubic-bezier(0.2, 0, 0, 1)',
+  '&:hover': {
+    bgcolor: (theme: {
+      palette: { mode: string; primary: { main: string } }
+    }) =>
+      active
+        ? alpha(theme.palette.primary.main, 0.22)
+        : theme.palette.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(15, 23, 42, 0.06)',
+  },
+})
+
 export const BaseSearchBox = ({
   inputRef,
   value,
@@ -97,8 +108,6 @@ export const BaseSearchBox = ({
 }: SearchProps) => {
   const { t } = useTranslation()
   const onSearchRef = useRef(onSearch)
-  // 用初始状态初始化，使挂载时的 emitSearch 因状态相同而被跳过，
-  // 从而只在输入内容真正变化时才触发 onSearch（也可避免 StrictMode 下的重复调用）。
   const lastSearchStateRef = useRef<SearchState | null>({
     text: value ?? defaultValue ?? '',
     matchCase: searchState?.matchCase ?? defaultMatchCase,
@@ -211,50 +220,60 @@ export const BaseSearchBox = ({
         autoFocus={autoFocus}
         spellCheck="false"
         placeholder={placeholder ?? t('shared.placeholders.filter')}
-        sx={{ input: { py: 0.65, px: 1.25 } }}
+        sx={{ input: { py: 0.65, px: 1.25, fontSize: '0.875rem' } }}
         value={text}
         onClick={onClick}
         onChange={handleChangeText}
         error={!!effectiveErrorMessage}
         slotProps={{
           input: {
-            sx: { pr: 1 },
+            sx: { pr: 0.75 },
             endAdornment: (
-              <Box sx={{ display: 'flex' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.35 }}>
                 {!!text && (
                   <Tooltip title={t('shared.placeholders.resetInput')}>
                     <IconButton
                       size="small"
-                      {...iconStyle}
+                      sx={toggleBtnSx(false)}
                       onClick={handleClearInput}
+                      aria-label={t('shared.placeholders.resetInput')}
                     >
-                      <ClearRounded fontSize="inherit" />
+                      <ClearRounded sx={{ fontSize: 16 }} />
                     </IconButton>
                   </Tooltip>
                 )}
                 <Tooltip title={t('shared.placeholders.matchCase')}>
-                  <SvgIcon
-                    component={matchCaseIcon}
-                    {...iconStyle}
-                    aria-label={matchCase ? 'active' : 'inactive'}
+                  <IconButton
+                    size="small"
+                    sx={toggleBtnSx(matchCase)}
+                    aria-label={t('shared.placeholders.matchCase')}
+                    aria-pressed={matchCase}
                     onClick={handleToggleMatchCase}
-                  />
+                  >
+                    <MatchCaseIcon width={17} height={17} />
+                  </IconButton>
                 </Tooltip>
                 <Tooltip title={t('shared.placeholders.matchWholeWord')}>
-                  <SvgIcon
-                    component={matchWholeWordIcon}
-                    {...iconStyle}
-                    aria-label={matchWholeWord ? 'active' : 'inactive'}
+                  <IconButton
+                    size="small"
+                    sx={toggleBtnSx(matchWholeWord)}
+                    aria-label={t('shared.placeholders.matchWholeWord')}
+                    aria-pressed={matchWholeWord}
                     onClick={handleToggleMatchWholeWord}
-                  />
+                  >
+                    <MatchWholeWordIcon width={17} height={17} />
+                  </IconButton>
                 </Tooltip>
                 <Tooltip title={t('shared.placeholders.useRegex')}>
-                  <SvgIcon
-                    component={UseRegularExpressionIcon}
-                    aria-label={useRegularExpression ? 'active' : 'inactive'}
-                    {...iconStyle}
+                  <IconButton
+                    size="small"
+                    sx={toggleBtnSx(useRegularExpression)}
+                    aria-label={t('shared.placeholders.useRegex')}
+                    aria-pressed={useRegularExpression}
                     onClick={handleToggleUseRegularExpression}
-                  />
+                  >
+                    <RegexIcon width={17} height={17} />
+                  </IconButton>
                 </Tooltip>
               </Box>
             ),

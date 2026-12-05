@@ -1,10 +1,15 @@
-import { styled, Box, Typography } from '@mui/material'
+import { Box, styled, Typography } from '@mui/material'
 import { Rule } from 'tauri-plugin-mihomo-api'
 
 const Item = styled(Box)(({ theme }) => ({
   display: 'flex',
-  padding: '4px 16px',
+  alignItems: 'flex-start',
+  padding: '8px 16px',
   color: theme.palette.text.primary,
+  transition: 'background-color 120ms cubic-bezier(0.2, 0, 0, 1)',
+  '&:hover': {
+    backgroundColor: 'var(--surface-hover)',
+  },
 }))
 
 const COLOR = [
@@ -39,32 +44,69 @@ const RuleItem = (props: Props) => {
       <Typography
         color="text.secondary"
         variant="body2"
-        sx={{ lineHeight: 2, minWidth: 30, mr: 2.25, textAlign: 'center' }}
+        sx={{
+          lineHeight: 1.75,
+          minWidth: 36,
+          mr: 2,
+          textAlign: 'right',
+          fontVariantNumeric: 'tabular-nums',
+          fontSize: '0.8rem',
+          flexShrink: 0,
+        }}
       >
         {lineNo}
       </Typography>
 
-      <Box sx={{ userSelect: 'text' }}>
-        <Typography component="h6" variant="subtitle1" color="text.primary">
+      <Box sx={{ userSelect: 'text', minWidth: 0, flex: 1 }}>
+        <Typography
+          component="h6"
+          variant="subtitle2"
+          color="text.primary"
+          sx={{
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            lineHeight: 1.45,
+            overflowWrap: 'anywhere',
+          }}
+        >
           {value.payload || '-'}
         </Typography>
 
-        <Typography
-          component="span"
-          variant="body2"
-          color="text.secondary"
-          sx={{ mr: 3, minWidth: 120, display: 'inline-block' }}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            mt: 0.35,
+            flexWrap: 'wrap',
+          }}
         >
-          {typeof value.type === 'string' ? value.type : value.type.Unknown}
-        </Typography>
+          <Typography
+            component="span"
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              px: 0.75,
+              py: 0.1,
+              borderRadius: '5px',
+              bgcolor: 'var(--surface-subtle)',
+              border: '1px solid var(--border-subtle)',
+              fontSize: '0.72rem',
+              fontWeight: 500,
+            }}
+          >
+            {typeof value.type === 'string' ? value.type : value.type.Unknown}
+          </Typography>
 
-        <Typography
-          component="span"
-          variant="body2"
-          color={parseColor(value.proxy)}
-        >
-          {value.proxy}
-        </Typography>
+          <Typography
+            component="span"
+            variant="caption"
+            color={parseColor(value.proxy)}
+            sx={{ fontWeight: 600, fontSize: '0.78rem' }}
+          >
+            {value.proxy}
+          </Typography>
+        </Box>
       </Box>
     </Item>
   )

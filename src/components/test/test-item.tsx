@@ -192,8 +192,11 @@ export const TestItem = ({ itemData, onEdit, onDelete: removeTest }: Props) => {
   )
 }
 const Widget = styled(Box)(({ theme: { typography } }) => ({
-  padding: '3px 6px',
-  fontSize: 14,
+  padding: '2px 8px',
+  fontSize: 12.5,
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
   fontFamily: typography.fontFamily,
-  borderRadius: '4px',
+  borderRadius: '6px',
+  transition: 'background-color 140ms cubic-bezier(0.2, 0, 0, 1)',
 }))

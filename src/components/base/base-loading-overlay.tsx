@@ -1,4 +1,4 @@
-import { Box, CircularProgress } from '@mui/material'
+import { Box, CircularProgress, Fade } from '@mui/material'
 
 interface BaseLoadingOverlayProps {
   isLoading: boolean
@@ -10,25 +10,25 @@ export const BaseLoadingOverlay: React.FC<BaseLoadingOverlayProps> = ({
   if (!isLoading) return null
 
   return (
-    <Box
-      sx={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        // Respect current theme; avoid bright flash in dark mode
-        backgroundColor: (theme) =>
-          theme.palette.mode === 'dark'
-            ? 'rgba(0, 0, 0, 0.5)'
-            : 'rgba(255, 255, 255, 0.7)',
-        zIndex: 1000,
-      }}
-    >
-      <CircularProgress />
-    </Box>
+    <Fade in={isLoading} timeout={180}>
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          backgroundColor: (theme) =>
+            theme.palette.mode === 'dark'
+              ? 'rgba(18, 21, 28, 0.65)'
+              : 'rgba(243, 245, 248, 0.72)',
+          backdropFilter: 'blur(4px)',
+          borderRadius: 'inherit',
+          zIndex: 1000,
+        }}
+      >
+        <CircularProgress size={30} thickness={4} />
+      </Box>
+    </Fade>
   )
 }

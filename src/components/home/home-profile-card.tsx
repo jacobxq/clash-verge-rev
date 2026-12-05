@@ -28,6 +28,7 @@ import { useAppRefreshers } from '@/providers/app-data-context'
 import { updateProfile } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
+import { StatusPill } from '@/ui/workbench'
 import { isValidUrl } from '@/utils/network'
 import { openExternalUrl } from '@/utils/open-external-url'
 import parseTraffic from '@/utils/parse-traffic'
@@ -158,28 +159,25 @@ const ProfileDetails = ({
         )}
 
         {current.updated && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <UpdateOutlined
-              fontSize="small"
-              color="action"
-              sx={{
-                cursor: 'pointer',
-                animation: updating ? `${round} 1.5s linear infinite` : 'none',
-              }}
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <StatusPill
+              tone="neutral"
+              size="xs"
+              icon={
+                <UpdateOutlined
+                  sx={{
+                    fontSize: 14,
+                    animation: updating
+                      ? `${round} 1.5s linear infinite`
+                      : 'none',
+                  }}
+                />
+              }
+              label={t('shared.labels.updateTime')}
+              value={dayjs(current.updated * 1000).format('YYYY-MM-DD HH:mm')}
               onClick={onUpdateProfile}
             />
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ cursor: 'pointer' }}
-              onClick={onUpdateProfile}
-            >
-              {t('shared.labels.updateTime')}:{' '}
-              <Box component="span" sx={{ fontWeight: 'medium' }}>
-                {dayjs(current.updated * 1000).format('YYYY-MM-DD HH:mm')}
-              </Box>
-            </Typography>
-          </Stack>
+          </Box>
         )}
 
         {current.extra && (
