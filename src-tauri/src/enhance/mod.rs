@@ -1010,7 +1010,9 @@ fn apply_app_proxy_rules(
     direct_entries: &[String],
 ) -> Result<Mapping> {
     let Some(proxy_policy) = subscription_default_policy(&config) else {
-        bail!("the subscription has no MATCH rule pointing at a proxy group, so selected apps and whitelisted domains have no outbound to follow");
+        bail!(
+            "the subscription has no MATCH rule pointing at a proxy group, so selected apps and whitelisted domains have no outbound to follow"
+        );
     };
     let proxy_policy = proxy_policy.as_str();
 
@@ -2233,14 +2235,20 @@ rules:
         assert!(config.contains_key("sub-rules"));
         assert!(config.contains_key("rule-providers"));
         assert_eq!(
-            config.get("proxy-groups").and_then(Value::as_sequence).map(|groups| groups.len()),
+            config
+                .get("proxy-groups")
+                .and_then(Value::as_sequence)
+                .map(|groups| groups.len()),
             Some(2)
         );
         assert_eq!(config.get("find-process-mode").and_then(Value::as_str), Some("always"));
 
         let rules = rule_strings(&config);
         assert_eq!(rules[0], "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve");
-        assert_eq!(rules[8], "PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app/,节点选择");
+        assert_eq!(
+            rules[8],
+            "PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app/,节点选择"
+        );
         assert_eq!(
             rules[9],
             r"DOMAIN-REGEX,(?i)(^|\.)google\.(com(\.[a-z]{2})?|co\.[a-z]{2})$,节点选择"
@@ -2294,7 +2302,10 @@ rules:
         .expect("subscription has a usable MATCH policy");
 
         let rules = rule_strings(&config);
-        assert_eq!(rules[8], "PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app/,节点选择");
+        assert_eq!(
+            rules[8],
+            "PROCESS-PATH-REGEX,(?i)^/Applications/Antigravity\\.app/,节点选择"
+        );
         assert_eq!(rules[9], "PROCESS-NAME-REGEX,(?i)^git,节点选择");
         assert_eq!(rules[10], "PROCESS-NAME-REGEX,(?i)^node,节点选择");
         // Blank, comma-bearing and case-duplicate entries never reach the core.
