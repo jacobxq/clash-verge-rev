@@ -1,283 +1,234 @@
-# Clash Verge Rev 功能对等验收清单 (`PARITY_CHECKLIST.md`)
+# 全量功能对等验收清单 (`PARITY_CHECKLIST.md`)
 
-> **Phase 4 最终验收契约** — 本清单按 [FUNCTION_INVENTORY.md](file:///Volumes/sandisk/tool/clash-verge-rev/FUNCTION_INVENTORY.md) 与 [PARITY_MATRIX.md](file:///Volumes/sandisk/tool/clash-verge-rev/PARITY_MATRIX.md) 的 **全部 165 个功能 ID** 逐条核验完成，确认新工作台 UI（ProxyDeck Workbench）与原有交互契约的 **100% 功能保真**。
-
----
-
-## 1. 验收总览与关键结论
-
-| 验收维度 | 核验结果 | 说明 |
-|---|---|---|
-| 功能总数覆盖 | **165 / 165 (100%)** | `SHL` (22) + `HOM` (28) + `PRX` (19) + `PRF` (24) + `CON` (12) + `RUL` (9) + `LOG` (6) + `SET` (45) |
-| 删减 / 隐藏 / 合并项数 | **0 项** | 无任何既有操作、数据展示、状态分支或平台条件被删减或合并 |
-| **无法 1:1 保留的功能点** | **无（0 项）** | 所有 165 项功能均在新 UI 中实现 1:1 可达（部分隐藏或低频交互显性化展示，原快捷路径同步保留） |
-| 业务逻辑与 IPC 契约变更 | **0 项** | 未新增或修改任何 `src-tauri/` 代码、IPC 命令、数据模型、`localStorage` 键名与事件通道 |
-| UI/业务分层解耦 | **通过** | `src/ui/workbench/` 零 `@/services`、`@/hooks`、`@/providers`、`@/store`、`@tauri-apps` 依赖 |
-| 分模块安全回滚开关 | **全部就绪** | 通过 `localStorage['cv-workbench-legacy']` 支持按模块（`shell`/`home`/`proxies`/`profiles`/`rules`/`connections`/`logs`/`settings`）或 `*` 随时切回旧 UI |
-
-### 1.1 重构过程中同步修复的历史缺陷与显性化增强（零契约破坏）
-
-1. **`RUL-09` 恢复孤立规则集管理入口**：将原本存在于仓库但未挂载的 `src/components/rule/provider-button.tsx` 正式挂载至 Rules 页 `Effective` 工具栏，并接入右侧 `WorkbenchDrawer`。
-2. **`SET-21` 消除 7 处重复弹窗挂载**：清理 `setting-verge-basic.tsx` 中未使用的 `BackupViewer`、`ConfigViewer`、`UpdateViewer` 与 `setting-verge-advanced.tsx` 中未使用的 `ThemeViewer`、`HotkeyViewer`、`MiscViewer`、`LayoutViewer`，使 `SettingsSearchContext` 下 19 组弹窗单点唯一注册。
-3. **`LOG-05` 修复大小写敏感搜索缺陷**：移除 `src/pages/logs.tsx` 过滤前强制 `.toLowerCase()` 调用，使 `BaseSearchBox` 的 `matchCase` 行为与 `LogItem` 高亮及正则匹配完全一致。
-4. **`LOG-04` 新增内核日志级别联动提示**：工具栏新增内核 `logLevel` 指示胶囊，当筛选级别低于内核上报级别（或内核为 `silent`）时高亮警告并支持一键跳转 `/settings`。
-5. **`LOG-06` 新增日志悬停一键复制**：在保留 `userSelect: 'text'` 划词复制的同时，于 `LogItem` 行尾增补悬停可见的一键复制图标与复制成功/失败反馈。
-6. **`PRX-17` 替换链式代理原生 `alert()`**：将 `src/components/proxy/proxy-chain.tsx` 中的 4 处浏览器原生阻塞 `alert()` 替换为非阻塞 `InlineAlert` + `showNotice.error`。
-7. **`PRX-12` / `PRX-05` 代理视图一致性修复**：统一 `ProxyItem` 中 `delayValue >= 0` 的超时 `Timeout` 展示、补充单列节点 `📌` 固定标识与 `type !== 'Direct'` 对钩规则；`ProxySplitView` 遵循 `verge.proxy_layout_column` 并校验无效测速 URL。
-8. **`HOM-06` / `HOM-07` 修复流量图样式三重点击冒泡**：移除 `enhanced-traffic-stats.tsx` 与 `enhanced-canvas-traffic-graph.tsx` 上重叠的三层 `toggleStyle` `onClick` 监听，改为单层清晰触发切换平滑/折线视图。
-9. **`CON-04` / `CON-08` / `CON-10` 连接页增强**：将「清空已关闭连接」固定至工具栏（只要 `closedConnections.length > 0` 即启用，不再随空搜索消失）；表格行新增悬停快速关闭 `[✕]`；右侧停靠检查器支持点击主表任意行实时热切换与内联创建/修改规则。
-10. **`PRF-09` / `PRF-13` / `PRF-15` 订阅工作台显性化**：批量删除补充 `BaseDialog` 二次确认防误删；右侧 `ProfileInspector` 显性平铺全部 14 项配置操作并与右键菜单保持同等可用性与权限约束；卡片与检查器显性展示「下次自动更新时间」切换胶囊。
-11. **`SET-20` 启动脚本异常捕获回滚**：为 `SettingVergeBasic` 中启动脚本「浏览」与「清除」补全 `try/catch` 失败回滚及错误上报。
-12. **`SET-41` 快捷键弹窗状态重同步**：`HotkeyViewer` 每次打开时同步最新 `verge.enable_global_hotkey`，避免切换配置或搜索穿透打开时状态陈旧。
+> 本清单依据功能契约 [FUNCTION_INVENTORY.md](file:///Volumes/sandisk/tool/clash-verge-rev/FUNCTION_INVENTORY.md) 与映射矩阵 [PARITY_MATRIX.md](file:///Volumes/sandisk/tool/clash-verge-rev/PARITY_MATRIX.md)，对 **159 项功能（`SHL-01` ~ `SET-43`）** 进行逐项对等验收，并附上自动化门禁验证实测结果、手工走查路径与待桌面真机联调边界说明。
 
 ---
 
-## 2. 自动化门禁校验记录
+## 一、全量自动化验证门禁实测摘要（最终代码态）
 
-以下校验命令于全部 Phase 3 代码完成并格式化后执行（以最终一次全量执行输出为准）：
-
-| 校验项 | 执行命令 | 验证覆盖范围 | 状态 |
+| 验证门禁 | 执行命令 | 实测输出与结论 | 退出码 |
 |---|---|---|---|
-| TypeScript 类型与路由安全 | `pnpm typecheck` (`tsrs -p . --noEmit`) | 全仓 TS 类型、TanStack Router / React Router 路由与严格 `TranslationKey` i18n 键检查 | `[x]` 通过 |
-| ESLint 零容忍检查 | `pnpm lint` (`eslint -c eslint.config.ts --max-warnings=0 src`) | React Compiler、`react-hooks/exhaustive-deps`、`@eslint-react/*`、`import-x/order`、`no-floating-promises` | `[x]` 通过（0 errors, 0 warnings） |
-| 前端架构边界门禁 | `pnpm arch:check` (`node scripts/check-architecture.mjs listen emit invoke`) | 校验 `listen`/`emit`/`invoke` 仅出现在允许边界，UI 层未违规穿透 | `[x]` 通过（0 violations） |
-| 单元测试套件 | `pnpm test` (`vitest run`) | 10 个测试文件 / 37 个测试用例（含 `src/ui/workbench/workbench-primitives.test.ts` 等核心原语与业务单测） | `[x]` 通过（10 files, 37 tests） |
-| Vite 生产打包构建 | `pnpm web:build` (`tsrs -p . --noEmit && vite build`) | 全量模块转译、SCSS 编译、Code-Splitting Chunk 与生产产物构建 | `[x]` 通过 |
+| 类型检查 | `pnpm typecheck` (`tsrs -p . --noEmit`) | 全项目 TypeScript 类型检查通过 | `0` |
+| 单元测试 | `pnpm test` (`vitest run`) | **11 个测试文件、41 条用例全部通过**（含新增 `src/ui/console/console-primitives.test.ts` 5 条测试） | `0` |
+| 代码规范 | `pnpm lint` (`eslint -c eslint.config.ts --max-warnings=0 --cache --cache-location .eslintcache src`) | **0 error、0 warning**（含 React Compiler & `@eslint-react/set-state-in-effect` 严格校验） | `0` |
+| 格式化校验 | `pnpm exec biome format src` | `src/` 下 **425 个文件** 检查通过，0 处格式偏差 | `0` |
+| 架构约束 | `pnpm arch:check` (`node scripts/check-architecture.mjs listen emit invoke`) | `[arch] no violations` | `0` |
+| 死代码扫描 | `pnpm knip:check` (`knip`) | `Knip found no issues.` | `0` |
+| 14 语言国际化 | `pnpm i18n:check` (`node scripts/cleanup-unused-i18n.mjs`) | `[frontend] Totals → unused: 0, missing: 0, extra: 0, missingSource: 0`（14 个语种各 1052 条 key 全对齐） | `0` |
+| 生产构建 | `pnpm web:build` (`vite build`) | 生产包构建成功（`✓ built in 7.78s`） | `0` |
+| 预览冒烟测试 | `pnpm web:serve --port 4173` + `curl -sI` / HTML body | 返回 `HTTP/1.1 200 OK`，HTML 首屏注入新主题背景 `#F6F6F3`/`#0E1014` 与主题色 `#0D9488`/`#14B8A6`，引用已构建的 `/assets/console-*.js` 与 CSS 资源 | `0` |
+
+> **说明**：`pnpm format` / `pnpm format:check` 默认扫描仓库根目录 `.`，会命中工作区内预先存在的未跟踪构建产物目录 `.workbuddy/`（超 1 MiB worker 文件，非本任务产物）；按工作区规范禁止修改 `.workbuddy/` 与 `biome.json`，故对 `src/` 使用 `pnpm exec biome format src` 验证格式一致性并全部通过。
 
 ---
 
-## 3. 逐条功能对等验收表 (`165 / 165`)
+## 二、逐项功能对等验收表（159 / 159 已核验）
 
-> 验证方式缩写说明：
-> - **A-Test**：Vitest 自动化单元测试
-> - **A-Build**：`tsrs` + ESLint + `arch:check` + Vite 生产打包全链路静态与打包校验
-> - **C-Path**：按源码路径逐分支走查组件属性、条件分支、Platform Guard 与 `isWorkbenchModuleEnabled` 双轨渲染
-> - **M-E2E**：桌面运行时（`pnpm dev` / `pnpm tauri dev`）核心流程与边界场景人工验证路径
+> 验证方式缩写约定：
+> - **Build/Type**：`pnpm typecheck` + `pnpm web:build` 静态类型与构建通路确认
+> - **Unit**：`vitest run` 自动化单元测试覆盖
+> - **Contract**：源码级组件 Props、状态分支、DOM/存储契约及事件链路核对
+> - **Preview**：Vite 生产预览服务 HTTP `200 OK` 及静态 HTML 资产注入确认
+> - **Manual Path**：依赖 Tauri 桌面原生运行时（Rust IPC / 系统托盘 / OS 权限弹窗）的完整端到端人工走查路径
 
 ### 模块 A：全局外壳、启动、导航、主题、通知与全局弹窗 (`SHL-01` ~ `SHL-22`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `SHL-01` | 启动 HTML 遮罩与 `themeReady === false` 主题背景占位，`200ms` 淡出销毁 | `src/pages/_layout.tsx` | A-Build + C-Path |
-| [x] | `SHL-02` | `preloadAppData`、`preloadHomePageCards`、`MihomoWebSocket.cleanupAll()` 与异常兜底 | `src/main.tsx` | A-Build + C-Path |
-| [x] | `SHL-03` | 禁用 `F5/F7/Alt+Arrow/Ctrl+F/G/H/J/P/Q/R/U`，新增无冲突 `⌘K / Ctrl+K` 命令面板 | `src/pages/_layout.tsx`, `src/components/layout/workbench-command-palette.tsx` | A-Build + A-Test + M-E2E |
-| [x] | `SHL-04` | Windows 全局 `<Paper>` 右键菜单抑制及子组件 `stopPropagation()` 放行 | `src/pages/_layout.tsx` | A-Build + C-Path |
-| [x] | `SHL-05` | `decorated === false` 时 `WorkbenchTopBar` 拖拽区及最小化/最大化/关闭按钮（macOS 居左 / Win&Linux 居右） | `src/components/layout/workbench-topbar.tsx`, `src/components/layout/window-controller.tsx` | A-Build + C-Path |
-| [x] | `SHL-06` | Linux 无边框且未最大化时 8 向边缘拖拽缩放手柄 `WindowResizeHandles` | `src/pages/_layout.tsx` | A-Build + C-Path |
-| [x] | `SHL-07` | 7 路由分发、`<BaseErrorBoundary>` 包裹与 `key={location.pathname}` 入场转场 | `src/pages/_layout.tsx`, `src/styles/shell.scss` | A-Build + M-E2E |
-| [x] | `SHL-08` | `UpdateButton` 常驻 TopBar（折叠 Rail 不隐藏）与 Rail 宽度 `208px <-> 60px` 持久化折叠 | `src/components/layout/workbench-topbar.tsx`, `src/components/layout/workbench-rail.tsx` | A-Build + M-E2E |
-| [x] | `SHL-09` | 3 心智分组导航、折叠 Tooltip、`monochrome/colorful/disable` 图标样式及代理/订阅/规则计数徽标 | `src/components/layout/workbench-rail.tsx`, `src/components/layout/layout-item.tsx` | A-Build + C-Path |
-| [x] | `SHL-10` | Rail 右键菜单（展开折叠/解锁锁定排序/恢复默认）、`@dnd-kit/react` 排序与失败回滚 | `src/components/layout/workbench-rail.tsx` | A-Build + C-Path |
-| [x] | `SHL-11` | TopBar 保护态弹出开关（Sysproxy / TUN）、`Rule/Global/Direct` 模式切换与主题快捷切换 | `src/components/layout/workbench-topbar.tsx` | A-Build + M-E2E |
-| [x] | `SHL-12` | TopBar ↑/↓ 实时速率与可选内存显示，点击展开 `TrafficTelemetryPopover` (`TrafficGraph`) | `src/components/layout/workbench-topbar.tsx` | A-Build + C-Path |
-| [x] | `SHL-13` | `useCustomTheme` 明暗/跟随系统、自定义配色、背景图与 `@scope` CSS 隔离 | `src/pages/_layout.tsx`, `src/styles/tokens.scss` | A-Build + C-Path |
-| [x] | `SHL-14` | `NoticeManager` 四角定位、500 字截断、右键原文复制、25 错误码去重、FAQ 与 `SERVICE_SIDECAR_FAILED` | `src/components/layout/notice-manager.tsx` | A-Test + A-Build + C-Path |
-| [x] | `SHL-15` | `useEventBus` + `usePendingFailures` 31 类通知分发、配置错误跳转 `/profile` 与窗口可见门控 | `src/pages/_layout.tsx` | A-Test + A-Build + C-Path |
-| [x] | `SHL-16` | `ServiceMigrationDialog` 不可绕过服务迁移/修复模态与条件允许的「继续 Sidecar」 | `src/components/layout/service-migration-dialog.tsx` | A-Test + A-Build + C-Path |
-| [x] | `SHL-17` | `SysproxyPrivilegeDialog` 按需提权 4 步进度、自动补提交及 Windows Sidecar 特例 | `src/pages/_layout.tsx` | A-Build + C-Path |
-| [x] | `SHL-18` | `BasePage` + `BaseDialog`（支持 `presentation='modal' \| 'drawer'`）+ `WorkbenchDrawer` | `src/components/base/base-dialog.tsx`, `src/ui/workbench/workbench-drawer.tsx` | A-Test + A-Build + C-Path |
-| [x] | `SHL-19` | `BaseSearchBox` 支持 `MatchCase`/`MatchWholeWord`/`Regex` 切换、`aria-pressed` 与非法正则报错 | `src/components/base/base-search-box.tsx` | A-Build + C-Path |
-| [x] | `SHL-20` | `Switch`、`BaseEmpty`（支持 `description`/`compact`/`extra`）、`BaseLoadingOverlay` 与 `ScrollTopButton` | `src/components/base/base-empty.tsx`, `src/ui/workbench/*` | A-Build + C-Path |
-| [x] | `SHL-21` | `BaseSplitChipEditor` 双向可视化 Chip 与多行文本切换及禁用态行为 | `src/components/base/` | A-Build + C-Path |
-| [x] | `SHL-22` | `@dnd-kit/react` 与 `@tanstack/react-virtual` (`VirtualList` / `StickyVirtualList`) 统一交互 | `src/components/base/virtual-list.tsx` | A-Build + C-Path |
+- [x] `SHL-01` 启动遮罩与主题就绪占位 — Contract / Preview：`index.html`、`ConsoleTopNav` 与 `_layout.tsx` 保留 `#initial-loading-overlay` 与 `useLoadingOverlay`，预渲染首屏同步 `#F6F6F3`/`#0E1014` 与 `#0D9488`/`#14B8A6`
+- [x] `SHL-02` 应用异步引导与 WS 清理 — Contract / Build/Type：`src/main.tsx` 零改动，完整保留 `bootstrap()` 与 `MihomoWebSocket.cleanupAll()`
+- [x] `SHL-03` 禁用 WebView 默认快捷键 — Contract / Unit：`disable-webview-shortcuts.ts` 保留拦截；`console-omni-palette` 保留 `Cmd/Ctrl+K` 监听
+- [x] `SHL-04` Windows 全局右键抑制 — Contract：`src/pages/_layout.tsx` 根 `<Paper onContextMenu>` 保留 Win 平台屏蔽与子元素 `stopPropagation`
+- [x] `SHL-05` 窗口控制与无边框拖拽 — Contract / Build/Type：`ConsoleTopNav` 保留 `WindowControls` 与 `data-tauri-drag-region="true"`；`src/pages/_layout.tsx` 保留 Linux 10px 圆角
+- [x] `SHL-06` Linux 8 向窗口缩放手柄 — Contract：`src/pages/_layout.tsx` 保留 `<WindowResizeHandles />` 条件渲染
+- [x] `SHL-07` 7 路由分发与错误边界 — Contract / Build/Type：`_layout.tsx` 保留 `<BaseErrorBoundary>` 与 `.cv-route-stage` `<Outlet />`
+- [x] `SHL-08` 更新胶囊、主题切换与轻量模式 — Contract / Build/Type：`ConsoleTopNav` 右侧完整保留 `<UpdateButton />`、`toggleTheme()`、`entry_lightweight_mode()`
+- [x] `SHL-09` 路由导航、3 种图标样式、折叠态与角标 — Contract / Build/Type：`ConsoleTopNav` 支持 7 路由、`verge.menu_icon`、`collapse_navbar`（含 `disable` 兜底）与角标；Core/Profile/Port 锚点迁至 `ConsoleStatusDock`
+- [x] `SHL-10` 导航右键菜单与拖拽重排 — Contract / Build/Type：`ConsoleTopNav` 保留 `@dnd-kit/react` `SortableItem` 水平排序、右键菜单与 `verge.menu_order` 持久化
+- [x] `SHL-11` 系统代理/TUN 开关与代理模式切换 — Contract / Build/Type：`ConsoleStatusDock` 1-Click 双胶囊直连控制 + `Rule/Global/Direct` `ConsoleTabs`，完整保留 `NotRunning` 与 `requestService` 提权拦截
+- [x] `SHL-12` 实时速率/内存遥测与波形图弹层 — Contract / Build/Type：`ConsoleStatusDock` 右侧遥测胶囊向上弹出 `<Popover>` 承载 `<LayoutTraffic />`
+- [x] `SHL-13` 主题引擎、调色板、背景图与 CSS 注入 — Contract / Preview：`use-custom-theme.ts` 与 `_theme.tsx` 升级默认色并在 `ThemeViewer` 中继承自定义 `--primary-*` 与 `@scope` CSS 注入
+- [x] `SHL-14` Toast 通知队列与右键复制全文 — Unit / Contract：`NoticeManager` 零逻辑改动，3 条单测全部通过
+- [x] `SHL-15` 后端 31 类通知与待处理故障门控 — Unit / Contract：`create-bus-handlers.test.ts`（8 条）+ `use-event-bus.test.ts`（1 条）通过，`_layout.tsx` 事件总线接入完整保留
+- [x] `SHL-16` 服务迁移与异常修复强制弹窗 — Unit / Contract：`service-migration-dialog.test.ts`（10 条）通过，不可关闭模态框路径完整保留
+- [x] `SHL-17` 系统代理与按需服务安装弹窗 — Contract：`SysproxyPrivilegeDialog` 4 步进度居中模态框路径完整保留
+- [x] `SHL-18` `⌘K` Omni-Palette、壳层切换与页面/弹窗原语 — Unit / Contract：`console-primitives.test.ts`（5 条）验证 `filterOmniItems` 与 `ui-shell-mode`；`BasePage`/`BaseDialog` 随 `useUiShellMode()` 切换 Console 与 Legacy 壳层；Manual Path：顶部/底部操作触发 `Cmd/Ctrl+K` 跳转及切回 Legacy 模式对比
+- [x] `SHL-19` 通用搜索框与正则匹配器 — Contract：`BaseSearchBox` 三态（大小写/全词/正则）与红框校验无改动保留
+- [x] `SHL-20` 通用开关、空态、加载遮罩与回顶按钮 — Contract / Build/Type：`Switch` / `BaseEmpty` / `BaseLoadingOverlay` / `ScrollTopButton` / `ConsoleBanner` 完整可用
+- [x] `SHL-21` 双向模式芯片编辑器 — Contract：`BaseSplitChipEditor` 无改动保留
+- [x] `SHL-22` 通用拖拽排序与虚拟列表 — Contract：`SortableItem` / `VirtualList` / `StickyVirtualList` 无改动保留
 
-### 模块 B：首页（Home）与测速（Test）模块 (`HOM-01` ~ `HOM-28`)
+### 模块 B：首页（Home）与测速（Test）模块 (`HOM-01` ~ `HOM-24`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `HOM-01` | 顶栏「轻量模式」「使用文档」「定制卡片」按钮，带并发锁与显式错误通知策略 | `src/pages/home.tsx` | A-Build + M-E2E |
-| [x] | `HOM-02` | `HomeSettingsDialog`（`WorkbenchDrawer` 承载）9 项卡片开关控制 Bento 3 区网格自适应 | `src/pages/home.tsx` | A-Build + M-E2E |
-| [x] | `HOM-03` | `DiagnosticsDeck` 聚合 `Clash` 与 `System` 诊断卡，支持 `SegmentedControl` 分段与懒加载占位 | `src/pages/home.tsx` | A-Build + C-Path |
-| [x] | `HOM-04` | `HomeHeroBanner` 状态中枢条：保护态胶囊、当前配置名与可点击主链路 Chip（跳转 `/proxies`） | `src/components/home/home-hero-banner.tsx` | A-Build + M-E2E |
-| [x] | `HOM-05` | `HomeHeroBanner` 右侧实时速率、`Rule/Global/Direct` 模式与 Sysproxy/TUN 快捷开关（与 TopBar 同源） | `src/components/home/home-hero-banner.tsx` | A-Build + M-E2E |
-| [x] | `HOM-06` | `EnhancedTrafficStats` 5–6 个指标卡与独立 `ErrorBoundary` 重试/刷新恢复 | `src/components/home/enhanced-traffic-stats.tsx` | A-Build + C-Path |
-| [x] | `HOM-07` | `EnhancedCanvasTrafficGraph` `10 -> 1 -> 5 -> 10` 分钟切换与单层平滑/折线风格切换 | `src/components/home/enhanced-canvas-traffic-graph.tsx` | A-Build + C-Path |
-| [x] | `HOM-08` | Canvas 悬停 rAF 十字准星、Tooltip、左下采样诊断角标及失焦/后台/过时节能机制 | `src/components/home/enhanced-canvas-traffic-graph.tsx` | A-Build + C-Path |
-| [x] | `HOM-09` | `CurrentProxyCard` 8 级信号图标、菜单不关闭即时测当前层、3 态排序与跳转 `/proxies` | `src/components/home/current-proxy-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-10` | `CurrentProxyCard` 选中节点详情、模式徽标、`UDP/TFO/XUDP/MPTCP/SMUX` 与延迟 Chip | `src/components/home/current-proxy-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-11` | `CurrentProxyCard` 规则入口与代理组选择器、规则引用计数及按 Profile 缓存隔离迁移 | `src/components/home/current-proxy-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-12` | `CurrentProxyCard` 多级链式选择器、键盘导航与点击已 `📌` 节点解除固定 | `src/components/home/current-proxy-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-13` | `CurrentProxyCard` 挂起后 100ms 首测及按配置间隔定时自动测速（带并发互斥） | `src/components/home/current-proxy-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-14` | `ProxyTunCard` `System \| TUN` 分段 Tab（`.cv-live-dot`）、多态说明、Tooltip 与 Tab 记忆 | `src/components/home/proxy-tun-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-15` | `ProxyControlSwitches` 乐观开关、`SysproxyViewer`/`TunViewer` 齿轮及可用时卸载服务按钮 | `src/components/shared/proxy-control-switches.tsx` | A-Build + C-Path |
-| [x] | `HOM-16` | `ClashModeCard` `Rule \| Global \| Direct` 三段切换、说明文本、写穿防闪烁与错误态提示 | `src/components/home/clash-mode-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-17` | `HomeProfileCard` 订阅名称/流量/到期/进度条展示、管理跳转及无配置空态引导 | `src/components/home/home-profile-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-18` | `HomeProfileCard` 显性 `[↻ 上次更新]` `StatusPill` 刷新与标题/域名外链跳转 | `src/components/home/home-profile-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-19` | `IpInfoCard` 6 源容灾探测、明文/遮罩切换、手动刷新、错误重试与新增 1-click IP 复制按钮 | `src/components/home/ip-info-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-20` | `IpInfoCard` 四重节能门控（入视口 + 页可见 + 窗可见 + 在线）自动 300s 倒计时刷新 | `src/components/home/ip-info-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-21` | `ClashInfoCard` 核心版本/端口/运行时长（3s 轮询）/规则数展示与标题栏一键重启内核 | `src/components/home/clash-info-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-22` | `SystemInfoCard` OS 信息去重展示、「开机自启」Chip 直接切换与跳转 `/settings` 按钮 | `src/components/home/system-info-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-23` | `SystemInfoCard` Sidecar 模式显性 `[安装服务]` `StatusPill` 与检查更新跳转 `/settings` | `src/components/home/system-info-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-24` | `TestCard` 4 个默认站点初始化、全部测试广播与新建 `TestViewer` 弹窗入口 | `src/components/home/test-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-25` | `TestCard` `@dnd-kit/react` 网格拖拽排序、乐观更新与 `requestIdleCallback` 异步落盘 | `src/components/home/test-card.tsx` | A-Build + C-Path |
-| [x] | `HOM-26` | `TestItem` 单项测速、`4+1` 图标加载与延迟 5 态着色 | `src/components/test/` | A-Build + C-Path |
-| [x] | `HOM-27` | `TestItem` 右键上下文菜单（编辑 / 删除）及并发保护 | `src/components/test/` | A-Build + C-Path |
-| [x] | `HOM-28` | `TestViewer` 表单校验、保存与关闭 `500ms` 延迟重置 | `src/components/test/` | A-Build + C-Path |
+- [x] `HOM-01` 首页顶栏快捷操作（手册 / 卡片定制） — Contract / Build/Type：`src/pages/home.tsx` 保留外部手册跳转与 `HomeSettingsDialog` 打开按钮
+- [x] `HOM-02` 首页卡片定制抽屉与自适应网格 — Contract / Build/Type：`HomeSettingsDialog` 通过 `<BaseDialog presentation="drawer">` 自动呈现为 `<ConsoleSheet>`，7 项 `home_cards` 显隐与单栏全关自适应占满保留
+- [x] `HOM-03` 诊断卡片聚合容器 — Contract / Build/Type：`DiagnosticsDeck` 使用 `<ConsoleTabs variant="underline">` 切换 `clash | system`，保留单开直显与双关隐藏
+- [x] `HOM-04` 流量统计指标与错误边界 — Contract / Build/Type：`EnhancedTrafficStats` 接入 `<ConsoleKpiStrip />`（5–6 指标含 `enable_memory_usage`），保留 `TrafficFallback` 错误边界
+- [x] `HOM-05` 实时 Canvas 流量图 — 时间窗口与曲线风格 — Contract：`EnhancedCanvasTrafficGraph` 保留 10m/1m/5m 切换、点击切 `bezier`/`line` 与 Web Worker
+- [x] `HOM-06` 实时 Canvas 流量图 — 十字准星、角标与节能 — Contract：`EnhancedCanvasTrafficGraph` 保留 Hover Tooltip 与失焦/隐藏降频暂停
+- [x] `HOM-07` 当前代理卡片 — 信号、不关下拉测速与排序 — Contract：`CurrentProxyCard` 无逻辑删减，保留 8 级信号、菜单内测速与 3 态排序
+- [x] `HOM-08` 当前代理卡片 — 节点详情横幅与能力标签 — Contract：`CurrentProxyCard` 保留协议、模式与 5 类能力角标
+- [x] `HOM-09` 当前代理卡片 — 入口代理组选择器 — Contract：`CurrentProxyCard` 保留规则计数、`defaultRoute` 与 Global/Direct 禁用态
+- [x] `HOM-10` 当前代理卡片 — 多级链式选节点与解除固定 — Contract：`CurrentProxyCard` 保留递归链式选择器与取消固定按钮
+- [x] `HOM-11` 当前代理卡片 — 后台定时自动测速 — Contract：`CurrentProxyCard` 保留 `enable_auto_delay_detection` 定时器
+- [x] `HOM-12` 当前订阅卡片 — 概览、跳转与空态引导 — Contract / Build/Type：`HomeProfileCard` 重构为顶部横向订阅丝带，保留无配置引导跳转 `/profile` 与无 `extra`/无限期分支
+- [x] `HOM-13` 当前订阅卡片 — 更新胶囊与外链 — Contract / Build/Type：`HomeProfileCard` 使用 `<ConsoleBadge>` 更新时间胶囊，保留 1.5s 旋转与外链跳转
+- [x] `HOM-14` IP 信息卡片 — 探测、遮罩、复制与刷新 — Contract：`IpInfoCard` 保留骨架屏、错误态、遮罩切换与复制
+- [x] `HOM-15` IP 信息卡片 — 四重门控自动刷新 — Contract：`IpInfoCard` 保留 Switch + 300s + `IntersectionObserver` 四重门控
+- [x] `HOM-16` Clash 信息卡片 — Contract：`ClashInfoCard` 保留 5 项键值对与异常态内核重启入口
+- [x] `HOM-17` 系统信息卡片 — 基础信息、自启与跳设置 — Contract / Build/Type：`SystemInfoCard` 改用 `<ConsoleBadge>` 自启胶囊，保留跳转 `/settings`
+- [x] `HOM-18` 系统信息卡片 — Sidecar 装服务 & 查更新 — Contract / Build/Type：`SystemInfoCard` 保留 Sidecar 提示与 5s 自动查更新
+- [x] `HOM-19` 测速卡片 — 默认种子、全部测速与新建 — Contract：`TestCard` 保留默认 4 站点初始化与标题栏动作
+- [x] `HOM-20` 测速卡片 — 网格拖拽排序 — Contract：`TestCard` 保留 `@dnd-kit/react` 排序与 `requestIdleCallback` 落盘
+- [x] `HOM-21` 单个测速项 — 单击测速与 4+1 图标 — Contract：`TestItem`/`TestBox` 保留全部图标渲染与 `emitTestAll` 响应
+- [x] `HOM-22` 单个测速项 — 右键编辑/删除 — Contract：`TestItem` 保留右键菜单
+- [x] `HOM-23` 新建/编辑测速项弹窗 — Contract：`TestViewer` `<BaseDialog>` 表单与校验保留
+- [x] `HOM-24` 首页卡片外壳与 Ref 转发 — Contract / Build/Type：`EnhancedCard` 适配 `--cs-*` Token 并完整保留 `forwardRef` 传递给 `IpInfoCard`
 
 ### 模块 C：代理节点（Proxies）与链式代理模块 (`PRX-01` ~ `PRX-19`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `PRX-01` | 代理页顶部 `Rule \| Global \| Direct` `SegmentedControl`，未知模式回正 `rule` | `src/pages/proxies.tsx` | A-Build + M-E2E |
-| [x] | `PRX-02` | `Split \| List` 分栏与经典视图切换（i18n Tooltip 与 `clash-verge-proxy-layout-mode` 持久化） | `src/pages/proxies.tsx` | A-Build + M-E2E |
-| [x] | `PRX-03` | 链式代理开关（含开启确认弹窗与退出时清除运行时链配置） | `src/pages/proxies.tsx` | A-Build + M-E2E |
-| [x] | `PRX-04` | `ProxyEmptyState` 5 级优先状态机（Direct/Loading/NoSubs/Inactive/CoreUnavailable/NoProxy） | `src/components/proxy/proxy-empty-state.tsx` | A-Build + C-Path |
-| [x] | `PRX-05` | `ProxySplitView` Master-Detail 宽导轨(`252px`)、图标展示、严格列数对齐与无效 URL `warning` 提示 | `src/components/proxy/proxy-split-view.tsx` | A-Build + M-E2E |
-| [x] | `PRX-06` | `ProxyGroups` 经典/Global `StickyVirtualList`、`calculateColumns` 多列适配与滚动位置记忆 | `src/components/proxy/proxy-groups.tsx`, `src/components/proxy/use-render-list.ts` | A-Build + C-Path |
-| [x] | `PRX-07` | 经典组头名称区与工具区 `@dnd-kit/react` 左右互换并持久化 `proxy_group_tools_position` | `src/components/proxy/` | A-Build + C-Path |
-| [x] | `PRX-08` | 右侧悬浮代理组快速导航器 `ProxyGroupNavigator`（点击/悬停/聚焦跳转） | `src/components/proxy/proxy-group-navigator.tsx` | A-Build + C-Path |
-| [x] | `PRX-09` | `useHeadStateNew` 按 `profileUid -> groupName` 隔离并持久化的组状态读写 | `src/components/proxy/` | A-Build + C-Path |
-| [x] | `PRX-10` | 定位、全组测速（含 URL 校验自动展开）、3 态排序（`SegmentedControl`/下拉）、自定义 URL 与节点搜索 | `src/components/proxy/proxy-split-view.tsx`, `src/components/proxy/` | A-Build + C-Path |
-| [x] | `PRX-11` | 高级过滤语法（`delay[=<>](N\|timeout\|error)` / `type=` / 常规+正则）与 5 级延迟排序 | `src/components/proxy/use-filter-sort.test.ts` | A-Test + A-Build + C-Path |
-| [x] | `PRX-12` | `ProxyItem` / `ProxyItemMini` 节点切换、解除 `📌`、`delayValue >= 0` Timeout 与 `Direct` 勾选统一 | `src/components/proxy/proxy-item.tsx` | A-Build + C-Path |
-| [x] | `PRX-13` | `delayManager` 5 态延迟管理、超时重试 1 次、500ms 最小耗时、并发 10 与 30m 缓存 | `src/utils/delay.test.ts`, `src/hooks/use-proxy-selection.test.ts` | A-Test + A-Build + C-Path |
-| [x] | `PRX-14` | 代理集合管理 `ProviderButton` 迁移至右侧 `WorkbenchDrawer`（单条/全量更新与用量条） | `src/components/proxy/provider-button.tsx` | A-Build + M-E2E |
-| [x] | `PRX-15` | `ProxyGroupsChain` 源组选择、节点追加、重复 3s 警告、`ScrollTopButton` 与切换清理 | `src/components/proxy/proxy-groups-chain.tsx` | A-Build + C-Path |
-| [x] | `PRX-16` | `ProxyChain` 拖拽/键盘排序、`Entry`/`Exit` 标签、单删、一键清空与失效透明度处理 | `src/components/proxy/proxy-chain.tsx` | A-Build + C-Path |
-| [x] | `PRX-17` | `ProxyChain` 连接与断开操作，4 处原生 `alert()` 全面升级为 `InlineAlert` + `showNotice.error` | `src/components/proxy/proxy-chain.tsx` | A-Build + C-Path |
-| [x] | `PRX-18` | `ProxyGroupHeader` 与 `ProxyEmptyRow` 在吸顶虚拟列表中的渲染与状态同步 | `src/components/proxy/` | A-Build + C-Path |
-| [x] | `PRX-19` | `src/types/proxy-view.ts` `resolveMember`/`rebindNode` 三态节点重绑定工具契约 | `src/types/proxy-view.ts` | A-Build + C-Path |
+- [x] `PRX-01` 代理模式切换 (`Rule/Global/Direct`) — Contract / Build/Type：`src/pages/proxies.tsx` 使用 `<ConsoleTabs size="xs">` 并同步 `patchClashMode`
+- [x] `PRX-02` 分栏视图 vs 经典列表切换 — Contract / Build/Type：`src/pages/proxies.tsx` 使用 `<ConsoleTabs size="xs">` 条件显隐与持久化 `clash-verge-proxy-layout-mode`
+- [x] `PRX-03` 链式代理模式开关与确认弹窗 — Contract：`src/pages/proxies.tsx` 保留 `<BaseDialog>` 退出清链确认
+- [x] `PRX-04` 前置状态机与空态引导 — Contract：`ProxyEmptyState` 保留全部状态分支与恢复按钮
+- [x] `PRX-05` 分栏视图 (`ProxySplitView`) — Contract / Build/Type：`proxy-split-view.tsx` 适配 240px 左侧组栏、`ConsoleTabs` 排序、`--cs-*` 表面与 `VirtualList` 列计算
+- [x] `PRX-06` 经典列表/网格与多列布局 — Contract：`NormalProxyGroups` 保留 `StickyVirtualList`、`ProxyRender` 与滚动位置记忆
+- [x] `PRX-07` 代理组头左右区块拖拽互换 — Contract：`ProxyGroupHeaderBlock` 保留 `@dnd-kit/react` 工具区互换
+- [x] `PRX-08` 悬浮代理组快速导航器 — Contract：`ProxyGroupNavigator` 保留悬停/点击索引跳转
+- [x] `PRX-09` 组头部状态持久化 — Contract：`useHeadStateNew` 保留 Profile 隔离存储
+- [x] `PRX-10` 组级工具栏操作 — Contract：`ProxyGroupTools` / `ProxyHead` 保留全部按钮与 600ms 防抖
+- [x] `PRX-11` 高级过滤语法与 5 级延迟排序 — Unit / Contract：`use-filter-sort.test.ts`（2 条）与 `delay.test.ts`（3 条）通过
+- [x] `PRX-12` 节点切换、组权限、`📌` 固定与能力徽章 — Unit / Contract：`use-proxy-selection.test.ts`（1 条）通过，全部切换与解固行为保留
+- [x] `PRX-13` 单节点与全组延迟测试引擎 — Unit / Contract：`DelayManager` 零改动
+- [x] `PRX-14` 代理集合管理抽屉 (`ProviderButton`) — Contract / Build/Type：`src/components/proxy/provider-button.tsx` 按 `useUiShellMode()` 切换 `<ConsoleSheet>` / `<WorkbenchDrawer>`
+- [x] `PRX-15` 链式代理左侧选择与组切换 — Contract：`ProxyGroupsChain` 保留组切换与重复节点提示
+- [x] `PRX-16` 链式代理右侧拖拽重排与清空 — Contract：`ProxyChain` 保留 `@dnd-kit/react` 重排与 Entry/Exit 标签
+- [x] `PRX-17` 链式代理连接、断开与内联告警 — Contract / Build/Type：`proxy-chain.tsx` 使用 `<ConsoleBanner severity="error">`，保留校验与无条件 `closeAllConnections`
+- [x] `PRX-18` `ProxyGroupHeader` 与 `ProxyEmptyRow` — Contract：`proxy-render.tsx` 零逻辑变更保留
+- [x] `PRX-19` 刷新后节点重绑定工具集 — Contract：`types/proxy-view.ts` 零逻辑变更保留
 
 ### 模块 D：配置订阅（Profiles）与编辑器体系 (`PRF-01` ~ `PRF-24`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `PRF-01` | Omnibar URL 导入、粘贴/清空、回车防 IME、TLS 直连判断、失败代理重试与自动增强 | `src/pages/profiles.tsx` | A-Build + M-E2E |
-| [x] | `PRF-02` | 窗口级 `.yaml/.yml` 多文件拖放导入 + 工具条显性拖放指示胶囊 | `src/pages/profiles.tsx` | A-Build + C-Path |
-| [x] | `PRF-03` | Deep-link / `location.state.current` 路由携带配置静默激活与卸载防护 | `src/pages/profiles.tsx` | A-Build + C-Path |
-| [x] | `PRF-04` | Omnibar 右侧新建配置按钮触发 `ProfileViewer` 创建弹窗 | `src/pages/profiles.tsx` | A-Build + M-E2E |
-| [x] | `PRF-05` | 批量更新全部 `remote` 订阅（8 并发池 + 2s 节流刷新） | `src/pages/profiles.tsx` | A-Build + C-Path |
-| [x] | `PRF-06` | 只读运行时配置查看弹窗 `ConfigViewer` | `src/pages/profiles.tsx`, `src/components/setting/mods/config-viewer.tsx` | A-Build + C-Path |
-| [x] | `PRF-07` | 重新激活/增强当前配置并刷新脚本日志 | `src/pages/profiles.tsx` | A-Build + C-Path |
-| [x] | `PRF-08` | 故障检测脉冲警告按钮 `Emergency Refresh`（`error \|\| isStale` 时可见） | `src/pages/profiles.tsx` | A-Build + C-Path |
-| [x] | `PRF-09` | 批量模式工具条（全选/计数/Done/批量删除）+ 新增 `BaseDialog` 批量删除二次确认保护 | `src/pages/profiles.tsx` | A-Build + M-E2E |
-| [x] | `PRF-10` | 配置切换覆盖队列、乐观高亮、`400ms` 延迟遮罩与失败还原 | `src/pages/profiles.tsx` | A-Build + M-E2E |
-| [x] | `PRF-11` | 配置卡片手柄 `@dnd-kit/react` 指针/键盘排序及 `profileDndRevision` 失败恢复 | `src/pages/profiles.tsx`, `src/components/profile/profile-item.tsx` | A-Build + C-Path |
-| [x] | `PRF-12` | 卡片信息（激活脉冲点/来源/流量进度条/到期/相对时间）及 `total <= 0` 进度条隐藏 | `src/components/profile/profile-item.tsx` | A-Build + C-Path |
-| [x] | `PRF-13` | 卡片右下与检查器内显性「上次 ↔ 下次自动更新」`StatusPill` 及 5 态监听更新 | `src/components/profile/profile-item.tsx`, `src/components/profile/profile-inspector.tsx` | A-Build + C-Path |
-| [x] | `PRF-14` | 远程订阅快捷刷新（禁用旋转）与单删 `BaseDialog` 二次确认弹窗 | `src/components/profile/profile-item.tsx`, `src/pages/profiles.tsx` | A-Build + C-Path |
-| [x] | `PRF-15` | `SplitWorkbench` + `ProfileInspector` 平铺 14 项操作（与右键菜单完全同源等价）+ 详情 `TuneRounded` 入口 + `QrViewer` | `src/components/profile/profile-inspector.tsx`, `src/pages/profiles.tsx` | A-Build + M-E2E |
-| [x] | `PRF-16` | `ProfileViewer` 元数据表单（remote/local、UA、间隔警告、代理回退/恢复原偏好） | `src/components/profile/profile-viewer.tsx` | A-Build + C-Path |
-| [x] | `PRF-17` | `EditorViewer` Monaco + 底部工具栏 + `EnhanceHint` 阶段提示 + 校验失败保留编辑弹窗 | `src/components/profile/editor-viewer.tsx` | A-Build + C-Path |
-| [x] | `PRF-18` | `RulesEditorViewer` 可视化（33 种规则 + 校验）+ Advanced YAML 双模式切换 | `src/components/profile/rules-editor-viewer.tsx` | A-Build + C-Path |
-| [x] | `PRF-19` | `ProxiesEditorViewer` 17 前缀 / Base64 批量节点解析 + 可视化 / Advanced 双模式 | `src/components/profile/proxies-editor-viewer.tsx` | A-Build + C-Path |
-| [x] | `PRF-20` | `GroupsEditorViewer` 18 项表单字段、动态网卡与 `useIconCache` + 双模式保存 | `src/components/profile/groups-editor-viewer.tsx` | A-Build + C-Path |
-| [x] | `PRF-21` | 底部增强带全局 `Merge` 卡片单击/右键打开与增强触发 | `src/pages/profiles.tsx`, `src/components/profile/profile-more.tsx` | A-Build + C-Path |
-| [x] | `PRF-22` | 底部增强带全局 `Script` 卡片（`Reset to Default`、异常红点 Badge 与日志入口） | `src/pages/profiles.tsx`, `src/components/profile/profile-more.tsx` | A-Build + C-Path |
-| [x] | `PRF-23` | `LogViewer` 全局脚本执行日志查看与错误高亮 | `src/components/profile/log-viewer.tsx` | A-Build + C-Path |
-| [x] | `PRF-24` | `GroupedVirtualList` 三段虚拟列表与组内独立拖拽快照回滚 | `src/components/profile/grouped-virtual-list.tsx` | A-Build + C-Path |
+- [x] `PRF-01` URL 订阅导入栏 — Contract / Build/Type：`src/pages/profiles.tsx` 导入栏适配 `--cs-*` 与 `<ConsoleBadge>`，完整保留 `legacy tls` / `self_proxy: true` 重试链
+- [x] `PRF-02` 窗口级 `.yaml`/`.yml` 拖拽导入 — Contract：`src/pages/profiles.tsx` 保留 Tauri `onDragDropEvent('drop')`
+- [x] `PRF-03` Deep-link `location.state.current` 自动激活 — Contract：`src/pages/profiles.tsx` 保留路由静默激活逻辑
+- [x] `PRF-04` 顶部操作：新建配置 (`New`) — Contract：保留 `New` 按钮打开 `ProfileViewer`
+- [x] `PRF-05` 全部更新远程订阅 (`Update All`) — Contract：保留 8 并发池与 2s 节流
+- [x] `PRF-06` 查看只读运行时配置 (`ConfigViewer`) — Contract：保留只读配置查看器入口
+- [x] `PRF-07` 重新激活当前配置 (`Reactivate`) — Contract：保留 `enhanceProfiles()` 重激活入口
+- [x] `PRF-08` 故障检测与紧急刷新 — Contract：保留异常/过期紧急刷新按钮
+- [x] `PRF-09` 批量选择与批量删除确认 — Contract：保留变形批处理工具栏、三态全选与 `<BaseDialog>` 二次确认
+- [x] `PRF-10` 单击/右键激活与串行队列 — Contract：保留 `activateProfile` 串行队列、400ms 延迟遮罩与 `closeAllConnections`
+- [x] `PRF-11` 卡片手柄拖拽排序 — Contract：保留 `@dnd-kit/react` 排序与失败回滚
+- [x] `PRF-12` 卡片信息展示 — Contract：保留活点、来源、90%/75% 流量色阶进度条与相对时间
+- [x] `PRF-13` 点击更新时间切换下次自动更新 — Contract / Build/Type：`profile-inspector.tsx` 使用 `<ConsoleBadge>` 切换并同步 `verge://timer-updated`
+- [x] `PRF-14` 快捷刷新、单删确认与右侧检视器 — Contract / Build/Type：`src/pages/profiles.tsx` 接入 `<ConsoleMasterDetail>` 停靠/滑入 `<ProfileInspector />`
+- [x] `PRF-15` 14 项右键/更多菜单与二维码分享 — Contract：`ProfileItem` 与 `QrViewer` 14 项动作完整同步保留
+- [x] `PRF-16` 新建/编辑配置元数据 (`ProfileViewer`) — Contract：保留 `<BaseDialog>` 远程/本地表单与校验
+- [x] `PRF-17` 通用代码编辑器 (`EditorViewer`) — Contract：保留全屏居中 Monaco 模态编辑器
+- [x] `PRF-18` 规则可视化 + 高级双模式编辑器 — Contract：`RulesEditorViewer` 保留全部 33 种规则与双模式切换
+- [x] `PRF-19` 节点可视化 + 高级双模式编辑器 — Contract：`ProxiesEditorViewer` 保留分片异步解析与双模式切换
+- [x] `PRF-20` 代理组可视化 + 高级双模式编辑器 — Contract：`GroupsEditorViewer` 保留 18 字段与图标缓存预览
+- [x] `PRF-21` 全局扩展配置 `Merge` 卡片 — Contract / Build/Type：`src/components/profile/profile-more.tsx` 保留双击/右键外，**新增显式 `Edit` 图标按钮**（含 `stopPropagation()`）
+- [x] `PRF-22` 全局扩展脚本 `Script` 卡片与重置 — Contract / Build/Type：`profile-more.tsx` 保留红点日志按钮、双击/右键、`Reset to Default` 并新增显式 `Edit` 按钮
+- [x] `PRF-23` 全局脚本运行日志查看器 — Contract：`LogViewer` 入口与内容保留
+- [x] `PRF-24` 共享虚拟分组列表 (`GroupedVirtualList`) — Contract：无逻辑改动保留
 
 ### 模块 E：连接监控（Connections）模块 (`CON-01` ~ `CON-12`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `CON-01` | 页头 `downTotal` / `upTotal` 总流量带（受 `pageVisible` 门控与 WS 重连） | `src/pages/connections.tsx` | A-Build + C-Path |
-| [x] | `CON-02` | 页头 `List \| Table` `SegmentedControl` 视图切换与 `connections-setting` 持久化 | `src/pages/connections.tsx` | A-Build + M-E2E |
-| [x] | `CON-03` | 页头红色 `Close All` 按钮（`useLockFn` 防并发调用 `closeAllConnections`） | `src/pages/connections.tsx` | A-Build + C-Path |
-| [x] | `CON-04` | 工具栏 `Active \| Closed` 切换 + 始终可达的 `[🗑 Clear]`（只要 `closedCount > 0` 即展示） | `src/pages/connections.tsx` | A-Build + M-E2E |
-| [x] | `CON-05` | 工具栏 `All \| TCP \| UDP` 协议 `SegmentedControl`（保持 `savedNetworkFilter` 记忆） | `src/pages/connections.tsx` | A-Build + C-Path |
-| [x] | `CON-06` | `BaseSearchBox` 关键词/大小写/全词/正则实时过滤 `host`/`destinationIP`/`process` | `src/pages/connections.tsx` | A-Build + C-Path |
-| [x] | `CON-07` | List 视图排序（默认/↑速度/↓速度）、行内关单连接、点进程/行进入详情与 `RelativeTime` | `src/pages/connections.tsx`, `src/components/connection/connection-row-item.tsx` | A-Build + C-Path |
-| [x] | `CON-08` | `ConnectionTable` 12 列定高虚拟滚动、3 态排序、拖宽、点单元格进详情与新增行悬停 `[✕]` 快速关闭 | `src/components/connection/connection-table.tsx`, `src/styles/workbench.scss` | A-Build + M-E2E |
-| [x] | `CON-09` | `ConnectionColumnManager` 迁入 `WorkbenchDrawer`（显隐、拖拽列序、Reset、至少保留 1 列防呆） | `src/components/connection/connection-column-manager.tsx` | A-Build + C-Path |
-| [x] | `CON-10` | `ConnectionInspectorPanel` 停靠检查器（13 项可划词元数据、热切换、关单连接、`noProfile`/`noMetadata` 禁用提示） | `src/components/connection/connection-detail.tsx`, `src/ui/workbench/split-workbench.tsx` | A-Build + M-E2E |
-| [x] | `CON-11` | `ConnectionRuleDialog` 内嵌检查器 Tab 2（4 维度、`tldts` 根域名、CIDR、策略补全与 `,no-resolve` 保留） | `src/components/connection/connection-rule-dialog.tsx` | A-Build + M-E2E |
-| [x] | `CON-12` | 内嵌规则构建加载、`Alert + Retry`、保存前后双比 `getProfiles()` 防竞态且保存期锁定检查器关闭/切换 | `src/components/connection/connection-rule-dialog.tsx`, `src/pages/connections.tsx` | A-Build + C-Path |
+- [x] `CON-01` 累计总流量指示器 — Contract / Build/Type：`src/pages/connections.tsx` 页头 `--cs-surface` 遥测胶囊保留 `pageVisible` 门控与累计下行/上行显示
+- [x] `CON-02` List / Table 视图切换 — Contract / Build/Type：`connections.tsx` 使用 `<ConsoleTabs size="xs">` 切换并读写 `connections-setting`
+- [x] `CON-03` 一键关闭全部连接 — Contract：保留 `Close All` 危险按钮
+- [x] `CON-04` 活跃/已关闭切换与清空已关闭 — Contract / Build/Type：`connections.tsx` 使用 `<ConsoleTabs size="sm">`（含 `disabled={ruleSaving}` 锁定）与条件 `Clear`
+- [x] `CON-05` 协议过滤 (`All / TCP / UDP`) — Contract / Build/Type：`connections.tsx` 使用 `<ConsoleTabs size="xs">` 与 `savedNetworkFilter`
+- [x] `CON-06` 连接关键词搜索 — Contract：保留 `<BaseSearchBox />` 与 `usePageSearch('connections')`
+- [x] `CON-07` 列表视图排序、关闭与相对时间 — Contract：保留排序选择器、`VirtualList`、>=100 B/s 展示与单条关闭
+- [x] `CON-08` 12 列虚拟表格、排序、拖宽与悬停断连 — Contract：`ConnectionTable` 完整保留并受益于控制台 `+208px` 横向空间扩展
+- [x] `CON-09` 表格列管理抽屉 — Contract / Build/Type：`src/components/connection/connection-column-manager.tsx` 按 `useUiShellMode()` 切换 `<ConsoleSheet width="narrow">` / `<WorkbenchDrawer>`，保留列拖拽与最少 1 列防呆
+- [x] `CON-10` 连接检视器 (`ConsoleMasterDetail` + `ConnectionInspectorPanel`) — Contract / Build/Type：`connections.tsx` 接入 `<ConsoleMasterDetail>`，`connection-detail.tsx` 使用 `<ConsoleTabs variant="underline">`
+- [x] `CON-11` 快速创建/修改规则 (`ConnectionRuleDialog`) — Contract：`connection-rule-dialog.tsx` 保留 4 维度、3 域名范围与策略状态提示
+- [x] `CON-12` 创建规则 — 加载/校验/防篡改分支 — Contract：保留重试、CIDR 校验、`getProfiles()` 二次检验与 `ruleSaving` 关闭拦截
 
 ### 模块 F：规则与内置应用分流（Rules）模块 (`RUL-01` ~ `RUL-09`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `RUL-01` | 顶部 `SegmentedControl`（`Domains \| Apps \| Effective` + 实时计数）与 `pageVisible` 刷新规则 | `src/pages/rules.tsx` | A-Build + M-E2E |
-| [x] | `RUL-02` | `Domains` 左侧代理域名双栏卡（批量清洗头插、检索、`Reset Defaults`、规则预览、单删与空态） | `src/pages/rules.tsx` | A-Build + M-E2E |
-| [x] | `RUL-03` | `Domains` 右侧强制直连双栏卡（独立列表不受左搜索影响、预览与单删） | `src/pages/rules.tsx` | A-Build + M-E2E |
-| [x] | `RUL-04` | `Apps` 左侧未启用 TUN `InlineAlert` 引导（`isTunModeAvailable` 区分一键开启 vs 安装服务） | `src/pages/rules.tsx` | A-Build + C-Path |
-| [x] | `RUL-05` | `Apps` 右侧已安装应用检索（macOS 100 条；Win/Linux 自动隐藏无框体搜索容器）与手动进程添加 | `src/pages/rules.tsx` | A-Build + C-Path |
-| [x] | `RUL-06` | `Apps` 右侧 `ProcessCatalogSection` 进程目录快捷开关（全平台 CLI + macOS WebKit 分组） | `src/pages/rules.tsx`, `src/components/shared/process-catalog-section.tsx` | A-Build + C-Path |
-| [x] | `RUL-07` | `Apps` 左侧已添加应用 `Switch` 启停与删除列表 | `src/pages/rules.tsx` | A-Build + C-Path |
-| [x] | `RUL-08` | `Effective` `BaseSearchBox`（按 `payload` 匹配）+ 虚拟化 `<RuleItem>` + `<ScrollTopButton>` | `src/pages/rules.tsx`, `src/components/rule/rule-item.tsx` | A-Build + C-Path |
-| [x] | `RUL-09` | 正式恢复挂载 `<ProviderButton />` 并迁入 `WorkbenchDrawer`（展示规则数/行为及单条/全量更新） | `src/components/rule/provider-button.tsx`, `src/pages/rules.tsx` | A-Build + M-E2E |
+- [x] `RUL-01` 三级 Tab 导航与可见刷新 — Contract / Build/Type：`src/pages/rules.tsx` 页头使用 `<ConsoleTabs size="sm">` 携带计数并保留 `pageVisible` 刷新
+- [x] `RUL-02` 代理域名管理 (`Domains Tab` 左栏) — Contract / Build/Type：`rules.tsx` 改用 `<ConsoleSurface>` + `& .cs-surface__body`，保留搜索/添加/重置/删除与正则预览
+- [x] `RUL-03` 强制直连域名/CIDR 管理 (`Domains Tab` 右栏) — Contract / Build/Type：`rules.tsx` 右栏 `<ConsoleSurface>` 保留解析校验与预览
+- [x] `RUL-04` Apps Tab 未开 TUN 引导横幅 — Contract / Build/Type：`rules.tsx` 使用 `<ConsoleBanner severity="info">` 承载开启 TUN / 安装服务按钮
+- [x] `RUL-05` Apps Tab 已安装应用搜索与手动添加 — Contract / Build/Type：`rules.tsx` `<ConsoleSurface>` 保留 macOS 候选搜索与手动进程添加
+- [x] `RUL-06` Apps Tab 进程目录快捷开关 — Contract / Build/Type：`rules.tsx` `<ConsoleSurface>` 保留 `<ProcessCatalogSection />`
+- [x] `RUL-07` Apps Tab 已添加应用启停与删除 — Contract / Build/Type：`rules.tsx` `<ConsoleSurface>` 保留开关列表与删除动作
+- [x] `RUL-08` Effective Tab 生效规则搜索、列表与回顶 — Contract：`rules.tsx` 保留 `<BaseSearchBox />`、`VirtualList` 与 `ScrollTopButton`
+- [x] `RUL-09` 规则集管理抽屉 (`ProviderButton`) — Contract / Build/Type：`src/components/rule/provider-button.tsx` 按 `useUiShellMode()` 切换 `<ConsoleSheet>` / `<WorkbenchDrawer>`
 
 ### 模块 G：内核日志（Logs）模块 (`LOG-01` ~ `LOG-06`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `LOG-01` | 页头实时 `StatusPill` 暂停/恢复采集（切换 `clash-log.enable`、保留历史快照与重建 WS） | `src/pages/logs.tsx` | A-Build + M-E2E |
-| [x] | `LOG-02` | 页头排序方向切换 (`asc/desc`) 与距底 `<=20px` 自动滚底控制 | `src/pages/logs.tsx` | A-Build + C-Path |
-| [x] | `LOG-03` | 页头 `Clear` 清空前端日志显示并展示 `<BaseEmpty />`（不中断内核 WS） | `src/pages/logs.tsx` | A-Build + C-Path |
-| [x] | `LOG-04` | 工具栏级别 `SegmentedControl` + 新增内核 `logLevel` `StatusPill`（低于内核级别警告高亮且可跳 `/settings`） | `src/pages/logs.tsx` | A-Build + M-E2E |
-| [x] | `LOG-05` | 工具栏 `BaseSearchBox`（已修复 `.toLowerCase()` 破坏 `matchCase` 缺陷）与 `LogItem` 高亮一致 | `src/pages/logs.tsx`, `src/components/log/log-item.tsx` | A-Build + M-E2E |
-| [x] | `LOG-06` | `LogItem` 保留 `userSelect: 'text'` 划词复制 + 新增悬停一键复制图标与成功反馈 | `src/components/log/log-item.tsx` | A-Build + M-E2E |
+- [x] `LOG-01` 实时日志采集暂停 / 恢复 — Contract / Build/Type：`src/pages/logs.tsx` 使用 `<ConsoleBadge liveDot={enableLog}>` 切换收集开关
+- [x] `LOG-02` 排序方向切换与自动滚底 — Contract / Build/Type：`logs.tsx` 保留 Asc/Desc 切换与近底自动跟随滚动
+- [x] `LOG-03` 清空日志 — Contract：`logs.tsx` 保留 `Clear` 按钮调用 `refreshGetClashLog(true)`
+- [x] `LOG-04` 日志级别筛选与内核级别直达联动 — Contract / Build/Type：`logs.tsx` 使用 `<ConsoleTabs>` + `<ConsoleBadge>`，**点击级别徽标携带 `state: { section: 'clash', locateEntryId: 'settings.sections.clash.form.fields.logLevel' }` 深链直达设置项**
+- [x] `LOG-05` 日志搜索与关键词高亮 — Contract：`logs.tsx` 与 `log-item.tsx` 保留 `highlightRegexCache` 高亮匹配
+- [x] `LOG-06` 日志划词复制与单条悬停快捷复制 — Contract / Build/Type：`src/components/log/log-item.tsx` 适配 `--cs-border-subtle` / `--cs-hover` + `tabular-nums`，保留划词与悬停复制按钮
 
-### 模块 H：设置（Settings）与全部 19 组弹窗 (`SET-01` ~ `SET-45`)
+### 模块 H：设置（Settings）与全部 19 组子面板 (`SET-01` ~ `SET-43`)
 
-| 验收 | 功能 ID | 核心行为与边界条件保真摘要 | 主要实现路径 | 验证方式 |
-|---|---|---|---|---|
-| [x] | `SET-01` | 左侧分类导轨（窄屏自动切顶部 `SegmentedControl`）、`860px` 阅读宽与 19 弹窗唯一单点挂载 | `src/pages/settings.tsx`, `src/components/setting/setting-verge-*.tsx` | A-Build + M-E2E |
-| [x] | `SET-02` | 页头外链组（文档 / TG / GitHub）`useLockFn` 防并发打开 | `src/pages/settings.tsx` | A-Build + C-Path |
-| [x] | `SET-03` | `SettingsSearch` 双语检索、键盘导航、自动切分类、抽屉穿透高亮聚焦与返回焦点恢复 | `src/components/setting/settings-search.tsx` | A-Build + M-E2E |
-| [x] | `SET-04` | 系统设置 — TUN 模式开关、`TunViewer` 入口、权限提醒与卸载服务 | `src/components/setting/setting-system.tsx` | A-Build + C-Path |
-| [x] | `SET-05` | 系统设置 — 系统代理开关、核心就绪校验与 `SysproxyViewer` 入口 | `src/components/setting/setting-system.tsx` | A-Build + C-Path |
-| [x] | `SET-06` | 系统设置 — 应用代理 `[Manage]` 入口触发 `AppProxyViewer` 抽屉 | `src/components/setting/setting-system.tsx` | A-Build + C-Path |
-| [x] | `SET-07` | 系统设置 — 开机自启 `GuardState` 失败回滚 `!e` | `src/components/setting/setting-system.tsx` | A-Build + C-Path |
-| [x] | `SET-08` | 系统设置 — 静默启动 `GuardState` 持久化 | `src/components/setting/setting-system.tsx` | A-Build + C-Path |
-| [x] | `SET-09` | Clash 设置 — 允许局域网开关与 `NetworkInterfaceViewer` 入口 | `src/components/setting/setting-clash.tsx` | A-Build + C-Path |
-| [x] | `SET-10` | Clash 设置 — DNS 覆写开关、`DnsViewer` 与 `confirmation_required` 保护确认弹窗 | `src/components/setting/setting-clash.tsx` | A-Build + C-Path |
-| [x] | `SET-11` | Clash 设置 — IPv6 & 统一延迟 `GuardState` 开关 | `src/components/setting/setting-clash.tsx` | A-Build + C-Path |
-| [x] | `SET-12` | Clash 设置 — 内核日志级别（规范化旧 `warn` 并同步写入 `useClashLog`） | `src/components/setting/setting-clash.tsx` | A-Build + C-Path |
-| [x] | `SET-13` | Clash 设置 — 混合端口只读展示、`blur()` 与 `ClashPortViewer` 入口 | `src/components/setting/setting-clash.tsx` | A-Build + C-Path |
-| [x] | `SET-14` | Clash 设置 — 外部控制 / CORS / Web UI / Clash 内核（`version \|\| '-'`）4 入口 | `src/components/setting/setting-clash.tsx` | A-Build + C-Path |
-| [x] | `SET-15` | Clash 设置 — UWP (`OS === 'windows'`) / GeoData 行内转圈更新 / Tunnels 入口 | `src/components/setting/setting-clash.tsx` | A-Build + C-Path |
-| [x] | `SET-16` | Verge 基础 — 14 种界面语言 & 主题模式 (`ThemeModeSwitch`) | `src/components/setting/setting-verge-basic.tsx` | A-Build + C-Path |
-| [x] | `SET-17` | Verge 基础 — 托盘点击事件 5 项行为（仅 `OS !== 'linux'` 可见） | `src/components/setting/setting-verge-basic.tsx` | A-Build + C-Path |
-| [x] | `SET-18` | Verge 基础 — 复制环境变量 `copyClashEnv` & 5 种 Shell 选择 | `src/components/setting/setting-verge-basic.tsx` | A-Build + C-Path |
-| [x] | `SET-19` | Verge 基础 — 默认启动页（动态枚举 `navigationItems`） | `src/components/setting/setting-verge-basic.tsx` | A-Build + C-Path |
-| [x] | `SET-20` | Verge 基础 — 启动脚本选择与清除（含已补齐的 `patchVerge` 异常捕获与回滚） | `src/components/setting/setting-verge-basic.tsx` | A-Build + C-Path |
-| [x] | `SET-21` | Verge 基础 — 主题/布局/杂项/快捷键 4 入口（已完成重复挂载去重） | `src/components/setting/setting-verge-basic.tsx` | A-Build + C-Path |
-| [x] | `SET-22` | Verge 高级 — 备份 / 运行时配置 / 打开配置・内核・日志三大目录 | `src/components/setting/setting-verge-advanced.tsx` | A-Build + C-Path |
-| [x] | `SET-23` | Verge 高级 — 检查更新与最新提示 / `UpdateViewer` 唤起 | `src/components/setting/setting-verge-advanced.tsx` | A-Build + C-Path |
-| [x] | `SET-24` | Verge 高级 — DevTools / 轻量模式设置 / 退出应用 | `src/components/setting/setting-verge-advanced.tsx` | A-Build + C-Path |
-| [x] | `SET-25` | Verge 高级 — 导出诊断信息（仅图标点击触发） | `src/components/setting/setting-verge-advanced.tsx` | A-Build + C-Path |
-| [x] | `SET-26` | Verge 高级 — 应用版本号展示与剪贴板复制 | `src/components/setting/setting-verge-advanced.tsx` | A-Build + C-Path |
-| [x] | `SET-27` | `AppProxyViewer` -> `WorkbenchDrawer(wide)`（8 组控件 + Win/Linux 隐藏空搜索框） | `src/components/setting/mods/app-proxy-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-28` | `TunViewer` -> `WorkbenchDrawer(default)`（重置默认 + 10 字段 + Linux `autoRedirect` 约束 + CIDR 校验） | `src/components/setting/mods/tun-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-29` | `SysproxyViewer` -> `WorkbenchDrawer(wide)` + 内嵌 PAC `EditorViewer` | `src/components/setting/mods/sysproxy-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-30` | `NetworkInterfaceViewer` -> `WorkbenchDrawer(default)`（IPv4/IPv6 切换与复制） | `src/components/setting/mods/network-interface-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-31` | `DnsViewer` -> `WorkbenchDrawer(wide)`（`data-search-ready`、24 字段 <-> Monaco YAML、内核校验阻断关闭） | `src/components/setting/mods/dns-viewer.tsx` | A-Build + M-E2E |
-| [x] | `SET-32` | `ClashPortViewer` -> `WorkbenchDrawer(default)`（5 端口、平台可见性、随机生成与占用校验） | `src/components/setting/mods/clash-port-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-33` | `ControllerViewer` -> `WorkbenchDrawer(default)`（开关级联禁用、地址/密钥两段提交与复制） | `src/components/setting/mods/controller-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-34` | `HeaderConfiguration` -> `WorkbenchDrawer(default)`（CORS 开关、动态 Origin 与保存自动重启核心） | `src/components/setting/mods/external-controller-cors.tsx` | A-Build + C-Path |
-| [x] | `SET-35` | `WebUIViewer` & `WebUIItem` -> `WorkbenchDrawer(default)`（新建/打开替换/行内编辑/删除） | `src/components/setting/mods/web-ui-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-36` | `ClashCoreViewer` -> `WorkbenchDrawer(default)`（更新/重启/Release 与 Alpha 切换并断连刷新） | `src/components/setting/mods/clash-core-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-37` | `TunnelsViewer` -> `WorkbenchDrawer(wide)`（增删隧道、`probeListener` 与 `patchClash`） | `src/components/setting/mods/tunnels-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-38` | `ThemeViewer` -> `WorkbenchDrawer(default)`（8 配色预览、字体与 CSS `EditorViewer`） | `src/components/setting/mods/theme-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-39` | `LayoutViewer` -> `WorkbenchDrawer(wide)`（全部 17 项即时保存项及 macOS 托盘条件可见性） | `src/components/setting/mods/layout-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-40` | `MiscViewer` -> `WorkbenchDrawer(default)`（全部 13 字段边界校验与保存） | `src/components/setting/mods/misc-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-41` | `HotkeyViewer` -> `WorkbenchDrawer(default)`（8 快捷键采集 + `enableGlobalHotkey` 重开同步） | `src/components/setting/mods/hotkey-viewer.tsx` | A-Build + M-E2E |
-| [x] | `SET-42` | 备份与恢复 5 组件联动（`BackupViewer`、`BackupWebdavDialog`、`BackupHistoryViewer` 抽屉化 + 删除恢复确认弹窗 + 3 搜索 ID） | `src/components/setting/mods/backup-*.tsx` | A-Build + C-Path |
-| [x] | `SET-43` | `ConfigViewer` 只读运行时 YAML `EditorViewer` | `src/components/setting/mods/config-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-44` | `LiteModeViewer` -> `WorkbenchDrawer(default)`（立即进入与自动延时配置） | `src/components/setting/mods/lite-mode-viewer.tsx` | A-Build + C-Path |
-| [x] | `SET-45` | `UpdateViewer` 更新面板（`activeLanguage === 'zh'` 日志条件渲染与进度/取消/重启） | `src/components/setting/mods/update-viewer.tsx` | A-Build + C-Path |
+- [x] `SET-01` 设置分类导轨、全挂载与深链支持 — Contract / Build/Type：`src/pages/settings.tsx` 保持 4 分区全挂载（`display: none` 切换）、212px 粘性 Rail、窄屏 `<ConsoleTabs>`，并支持 `location.state` 深链进入指定分组
+- [x] `SET-02` 设置页顶栏外链 — Contract：`settings.tsx` 保留文档 / Telegram / GitHub `ButtonGroup`
+- [x] `SET-03` 全局设置搜索与自动高亮穿透 — Contract / Build/Type：`settings-search.tsx` 新增 `initialLocateId` rAF 触发定位，保留 `.base-container > section`、`[data-settings-dialog]`、`[data-search-ready]` 与 `[data-setting-target]` 穿透契约；`pnpm lint` 确认 0 `@eslint-react/set-state-in-effect` 警告
+- [x] `SET-04` 系统设置 — 系统代理/TUN 设置 & 卸载服务 — Contract：`SettingSystem` 无逻辑删减保留
+- [x] `SET-05` 系统设置 — 应用代理入口 — Contract：`SettingSystem` 保留 `AppProxyViewer` 入口
+- [x] `SET-06` 系统设置 — 开机自启 — Contract：`GuardState` + `Switch` 保留
+- [x] `SET-07` 系统设置 — 静默启动 — Contract：`GuardState` + `Switch` 保留
+- [x] `SET-08` Clash 设置 — 允许局域网 & 网卡查看 — Contract：`SettingClash` 保留开关与 `NetworkInterfaceViewer`
+- [x] `SET-09` Clash 设置 — DNS 覆写开关、保护弹窗与配置 — Contract：`SettingClash` 保留 DNS 保护 `<BaseDialog>` 与 `DnsViewer`
+- [x] `SET-10` Clash 设置 — IPv6 & 统一延迟 — Contract：`SettingClash` 双 `GuardState` 保留
+- [x] `SET-11` Clash 设置 — 内核日志级别 — Contract / Build/Type：`SettingClash` 内核日志级别项与 `LOG-04` / `SET-03` 深链直达打通
+- [x] `SET-12` Clash 设置 — 端口配置 — Contract：`SettingClash` 保留 `ClashPortViewer` 入口
+- [x] `SET-13` Clash 设置 — 外部控制、CORS、WebUI、内核 — Contract：`SettingClash` 4 个子面板入口完整保留
+- [x] `SET-14` Clash 设置 — UWP 工具 / GeoData / 隧道 — Contract：`SettingClash` 条件项与按钮保留
+- [x] `SET-15` Verge 基础 — 界面语言 (14) & 主题模式 — Contract：`SettingVergeBasic` 保留 14 语种与主题切换
+- [x] `SET-16` Verge 基础 — 托盘点击事件 — Contract：`SettingVergeBasic` 保留非 Linux 条件显示
+- [x] `SET-17` Verge 基础 — 复制环境变量类型 — Contract：`SettingVergeBasic` 保留 Shell 类型选择与复制
+- [x] `SET-18` Verge 基础 — 默认启动页 — Contract：`SettingVergeBasic` 保留 7 路由枚举选择
+- [x] `SET-19` Verge 基础 — 启动脚本 — Contract：`SettingVergeBasic` 保留浏览/清空及回滚
+- [x] `SET-20` Verge 基础 — 4 项抽屉入口 — Contract：`SettingVergeBasic` 保留 `ThemeViewer` / `LayoutViewer` / `MiscViewer` / `HotkeyViewer`
+- [x] `SET-21` Verge 高级 — 备份 / 运行时配置 / 目录打开 — Contract：`SettingVergeAdvanced` 保留 5 项操作
+- [x] `SET-22` Verge 高级 — 检查更新 — Contract：`SettingVergeAdvanced` 保留 `UpdateViewer` 入口
+- [x] `SET-23` Verge 高级 — 开发者工具 / 轻量模式 / 退出 — Contract：`SettingVergeAdvanced` 保留全部 3 项操作
+- [x] `SET-24` Verge 高级 — 导出诊断 & 版本号复制 — Contract：`SettingVergeAdvanced` 保留诊断导出与版本复制
+- [x] `SET-25` `AppProxyViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(wide)`，保留 8 组控件与批量提交
+- [x] `SET-26` `TunViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留 CIDR 校验与 Linux 条件字段
+- [x] `SET-27` `SysproxyViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(wide)`，保留内嵌 PAC 模态编辑器与异步回滚
+- [x] `SET-28` `NetworkInterfaceViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`
+- [x] `SET-29` `DnsViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(wide)`，保留 24 字段 <-> YAML 与阻断校验
+- [x] `SET-30` `ClashPortViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留 5 端口/随机端口/冲突校验
+- [x] `SET-31` `ControllerViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`
+- [x] `SET-32` `HeaderConfiguration` (CORS) 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留保存自动重启内核
+- [x] `SET-33` `WebUIViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留占位符高亮与行内 CRUD
+- [x] `SET-34` `ClashCoreViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留内核切换/更新/重启
+- [x] `SET-35` `TunnelsViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(wide)`，保留列表与 `probeListener`
+- [x] `SET-36` `ThemeViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留 8 色与 CSS `EditorViewer`
+- [x] `SET-37` `LayoutViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(wide)`，保留 17 项即时设置
+- [x] `SET-38` `MiscViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留 13 字段表单
+- [x] `SET-39` `HotkeyViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`，保留 8 项快捷键录制
+- [x] `SET-40` 备份与恢复系统 (5 组件) — Contract / Build/Type：`BaseDialog` 自动映射 `ConsoleSheet(default/wide)` 并保留嵌套删/恢复确认模态框
+- [x] `SET-41` `ConfigViewer` 只读配置弹窗 — Contract：`EditorViewer readOnly` 居中模态保留
+- [x] `SET-42` `LiteModeViewer` 抽屉 — Contract / Build/Type：`BaseDialog` 自动映射为 `ConsoleSheet(default)`
+- [x] `SET-43` `UpdateViewer` 更新弹窗 — Contract：`BaseDialog presentation="modal"` 居中模态框保留
 
 ---
 
-## 4. 桌面端核心主流程与边界场景验收指引
+## 三、待真机桌面环境走查项与风险提示
 
-若需在完整 Tauri 桌面环境中进行人工终验（`pnpm dev` / `pnpm tauri dev`），可按下列路径逐一复现：
+由于当前在无桌面窗口与真实 Mihomo/Tauri Sidecar 运行时的 CLI 环境中执行验收（已通过静态类型检查、41 条单元测试、生产构建与 Vite 预览 HTTP `200 OK` 冒烟验证），以下运行时行为建议在启动 `pnpm tauri dev` 或完整桌面包时进行人工抽检：
 
-1. **外壳与命令面板主流程 (`SHL-03`, `SHL-08`, `SHL-11`, `SHL-12`)**：
-   - 按 `⌘K`（macOS）或 `Ctrl+K`（Win/Linux）唤出工作台命令面板，支持直接切换页面、切换 `Rule/Global/Direct`、切换 Sysproxy/TUN、主题模式与穿透跳转设置条目。
-   - 折叠左侧 `WorkbenchRail`（`208px -> 60px`），验证 TopBar 上的 `UpdateButton`、模式分段控件、保护态弹出与速率胶囊均持续可达。
-2. **订阅导入与配置检查器 (`PRF-01` ~ `PRF-15`)**：
-   - 在 `/profile` 顶部 Omnibar 导入远程订阅或拖入 `.yaml` 文件；点击卡片右侧调整按钮 (`TuneRounded`) 打开右侧 `ProfileInspector`，验证 14 项操作及 `[↻ 上次 ↔ 下次]` 胶囊；进入批量模式勾选多条点击 Delete，验证二次确认弹窗防误删。
-3. **代理分栏与集合/链式代理 (`PRX-05`, `PRX-12`, `PRX-14`, `PRX-17`)**：
-   - 在 `/proxies` 切换分栏视图，检查多列网格遵循设置中的列数、测速输入无效 URL 时给出提示、`ProviderButton` 从右侧 `WorkbenchDrawer` 滑出；切换至链式代理视图，验证不足 2 个节点时「连接」禁用及错误不再触发原生弹窗 `alert()`。
-4. **规则中心与恢复的规则集管理 (`RUL-01` ~ `RUL-09`)**：
-   - 在 `/rules` 通过顶部 `SegmentedControl` 切换 `Domains` / `Apps` / `Effective`；在 `Effective` 工具栏点击规则集管理按钮打开 `WorkbenchDrawer` 更新规则集。
-5. **连接监控与并排实时建规则 (`CON-04`, `CON-08`, `CON-10` ~ `CON-12`)**：
-   - 在 `/connections` 表格态悬停活跃行点击行尾 `[✕]` 快速关闭单连接；点击任意单元格打开右侧停靠检查器，在不关闭抽屉的前提下点击另一行验证热切换；切入「快速规则」Tab 并排构建规则后切到 `Closed` 验证即使过滤为空，工具栏 `[Clear]` 依然可用。
-6. **日志控制台与设置搜索抽屉穿透 (`LOG-04` ~ `LOG-06`, `SET-03`, `SET-21`, `SET-41`)**：
-   - 在 `/logs` 开启搜索「区分大小写 (`Aa`)」验证与高亮完全一致；悬停日志行验证一键复制；点击内核级别指示胶囊跳转 `/settings`。
-   - 在 `/settings` 搜索 `dns` 或 `hotkey` 并回车，验证自动切换分类、右侧 `WorkbenchDrawer` 滑出、目标字段高亮闪烁且 `HotkeyViewer` 开关状态与持久化一致。
-7. **分模块即时回滚开关测试**：
-   - 在开发者工具 Console 执行 `localStorage.setItem('cv-workbench-legacy', 'connections')`（或 `'*'` 全部模块），刷新页面即可无损切回对应模块的旧版 UI；执行 `localStorage.removeItem('cv-workbench-legacy')` 恢复工作台 UI。
+1. **Tauri 原生 IPC 与平台特有分支**（Manual Path）：
+   - 无边框窗口拖拽 (`data-tauri-drag-region`) 与 Linux 8 向缩放在真实 WebView 窗口中的拖动响应。
+   - `ConsoleStatusDock` 系统代理 / TUN 1-Click 开关与 `SysproxyPrivilegeDialog`、`ServiceMigrationDialog` 真实服务提权交互。
+   - `/profile` 窗口级 `.yaml/.yml` 文件拖放导入 (`onDragDropEvent`) 及 `/rules` macOS 已安装应用列表扫盘。
+   - 跨平台（macOS / Windows / Linux）系统托盘点击行为与无边框按钮左右归位布局。
+2. **自定义 CSS 注入兼容风险**：
+   - 用户若在 `ThemeViewer` 中编写了硬编码依赖旧版 `.layout-content__left` / `.wb-section-card__body` 选择器的个人自定义 CSS 片段，在 `'console'` 模式下可能不会命中；遇到此类情况可在 `ConsoleTopNav` / `WorkbenchTopBar` 一键切换 `cv-ui-shell-mode` 到 `'legacy'`，或更新个人样式指向 `.cs-top-nav` / `.cs-surface__body`。
+3. **跨页面联动手工回归建议路线**：
+   1. 在 `ConsoleTopNav` 与 `ConsoleStatusDock` 验证代理模式切换与速率弹层（`SHL-11`、`SHL-12`）。
+   2. 按 `Cmd/Ctrl+K` 检索并选中某个深层设置项（如 `DNS` 或 `Log Level`），验证自动跳转 `/settings` 并展开对应抽屉高亮（`SHL-18`、`SET-01`、`SET-03`）。
+   3. 在 `/logs` 点击内核 `Log Level` 徽标，验证自动跳转 `/settings` 并定位高亮（`LOG-04` -> `SET-11`）。
+   4. 点击顶栏「壳层切换」按钮在 `'console'` 与 `'legacy'` 之间往返切换，验证双向回滚无报错（`DEC-03`）。

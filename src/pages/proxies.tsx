@@ -28,7 +28,7 @@ import {
 } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
-import { SegmentedControl, type SegmentedOption } from '@/ui/workbench'
+import { ConsoleTabs, type ConsoleTabOption } from '@/ui/console'
 import { debugLog } from '@/utils/debug'
 
 const MODES = ['rule', 'global', 'direct'] as const
@@ -79,7 +79,7 @@ const ProxyPage = () => {
   const curMode = isMode(normalizedMode) ? normalizedMode : undefined
   const chainWarning = t('proxies.page.chain.warning')
 
-  const layoutOptions: SegmentedOption<'split' | 'list'>[] = [
+  const layoutOptions: ConsoleTabOption<'split' | 'list'>[] = [
     {
       value: 'split',
       label: '',
@@ -94,7 +94,7 @@ const ProxyPage = () => {
     },
   ]
 
-  const modeOptions: SegmentedOption<Mode>[] = MODES.map((mode) => ({
+  const modeOptions: ConsoleTabOption<Mode>[] = MODES.map((mode) => ({
     value: mode,
     label: t(`proxies.page.modes.${mode}`),
   }))
@@ -215,7 +215,7 @@ const ProxyPage = () => {
 
           {/* Layout Mode Toggle (Split Master-Detail vs Classic List) */}
           {!isChainMode && curMode === 'rule' && (
-            <SegmentedControl
+            <ConsoleTabs
               size="xs"
               options={layoutOptions}
               value={layoutMode}
@@ -225,7 +225,7 @@ const ProxyPage = () => {
           )}
 
           {/* Segmented Mode Control */}
-          <SegmentedControl
+          <ConsoleTabs
             size="xs"
             options={modeOptions}
             value={curMode ?? 'rule'}

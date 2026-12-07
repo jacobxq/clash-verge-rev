@@ -1,6 +1,8 @@
 import { Typography } from '@mui/material'
 import React, { ReactNode } from 'react'
 
+import { ConsolePageShell, useUiShellMode } from '@/ui/console'
+
 import { BaseErrorBoundary } from './base-error-boundary'
 
 interface Props {
@@ -13,6 +15,20 @@ interface Props {
 
 export const BasePage: React.FC<Props> = (props) => {
   const { title, header, contentStyle, full, children } = props
+  const shellMode = useUiShellMode()
+
+  if (shellMode === 'console') {
+    return (
+      <ConsolePageShell
+        title={title}
+        header={header}
+        contentStyle={contentStyle}
+        full={full}
+      >
+        {children}
+      </ConsolePageShell>
+    )
+  }
 
   return (
     <BaseErrorBoundary>

@@ -41,7 +41,7 @@ import {
   type ProxyGroupView,
   type ResolvedProxyMember,
 } from '@/types/proxy-view'
-import { SegmentedControl, type SegmentedOption } from '@/ui/workbench'
+import { ConsoleTabs, type ConsoleTabOption } from '@/ui/console'
 import { debugLog } from '@/utils/debug'
 import { isValidUrl } from '@/utils/network'
 
@@ -206,7 +206,7 @@ export const ProxySplitView = ({
   const col = useMemo(() => {
     const effectiveWidth = Math.max(
       320,
-      windowWidth - (showVerticalRail ? 252 : 0) - 210,
+      windowWidth - (showVerticalRail ? 240 : 0) - 48,
     )
     return calculateColumns(effectiveWidth, verge?.proxy_layout_column || 6)
   }, [showVerticalRail, verge?.proxy_layout_column, windowWidth])
@@ -235,7 +235,7 @@ export const ProxySplitView = ({
     }
   }, [activeGroup?.now, rows])
 
-  const sortOptions: SegmentedOption<SortOptionValue>[] = useMemo(
+  const sortOptions: ConsoleTabOption<SortOptionValue>[] = useMemo(
     () => [
       {
         value: '0',
@@ -401,16 +401,16 @@ export const ProxySplitView = ({
           <Box
             component="aside"
             sx={{
-              flex: '0 0 252px',
-              width: 252,
+              flex: '0 0 240px',
+              width: 240,
               height: '100%',
               overflowY: 'auto',
-              p: 1.25,
+              p: 1.15,
               display: 'flex',
               flexDirection: 'column',
-              gap: 0.75,
-              borderRight: '1px solid var(--border-subtle)',
-              bgcolor: 'var(--surface-subtle)',
+              gap: 0.65,
+              borderRight: '1px solid var(--cs-border-subtle)',
+              bgcolor: 'var(--cs-surface-2)',
             }}
           >
             {visibleGroups.map((group) => renderGroupButton(group, true))}
@@ -553,7 +553,7 @@ export const ProxySplitView = ({
                 </IconButton>
               </Tooltip>
 
-              <SegmentedControl
+              <ConsoleTabs
                 size="xs"
                 options={sortOptions}
                 value={String(headState.sortType) as SortOptionValue}

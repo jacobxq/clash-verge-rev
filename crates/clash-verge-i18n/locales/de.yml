@@ -12,10 +12,10 @@ notifications:
     'off': Der Systemproxy wurde deaktiviert.
   systemProxyFailed:
     title: Systemproxy
-    body: Der Systemproxy konnte nicht gesetzt werden. Öffnen Sie Clash Verge, um zu sehen, warum.
+    body: Der Systemproxy konnte nicht gesetzt werden. Öffnen Sie ClashFlow, um zu sehen, warum.
   systemProxyGuardStopped:
     title: Systemproxy-Wächter
-    body: Nach mehreren Fehlversuchen in Folge gestoppt. Öffnen Sie Clash Verge, um zu sehen, warum.
+    body: Nach mehreren Fehlversuchen in Folge gestoppt. Öffnen Sie ClashFlow, um zu sehen, warum.
   tunModeToggled:
     title: TUN-Modus
     'on': Der TUN-Modus wurde aktiviert.
@@ -28,10 +28,10 @@ notifications:
     body: Profil reaktiviert.
   appQuit:
     title: Beenden steht bevor
-    body: Clash Verge wird gleich beendet.
+    body: ClashFlow wird gleich beendet.
 service:
-  adminInstallPrompt: Für die Installation des Clash-Verge-Dienstes sind Administratorrechte erforderlich.
-  adminUninstallPrompt: Für die Deinstallation des Clash-Verge-Dienstes sind Administratorrechte erforderlich.
+  adminInstallPrompt: Für die Installation des ClashFlow-Dienstes sind Administratorrechte erforderlich.
+  adminUninstallPrompt: Für die Deinstallation des ClashFlow-Dienstes sind Administratorrechte erforderlich.
 core:
   alreadyRunning: 'Der Kern kann nicht gestartet werden: Ein Kernprozess läuft bereits. Beenden Sie die zugehörige App oder den verbliebenen Prozess und versuchen Sie es erneut. Wenn das Problem weiterhin besteht, starten Sie den Computer neu.'
 launchGuard:
@@ -78,7 +78,7 @@ tray:
   coreLog: Core-Log
   restartClash: Clash-Core neu starten
   restartApp: Anwendung neu starten
-  vergeVersion: Verge-Version
+  vergeVersion: ClashFlow-Version
   more: Mehr
   exit: Beenden
   tooltip:

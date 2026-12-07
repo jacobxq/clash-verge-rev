@@ -8,10 +8,10 @@ import {
 import { Box, IconButton, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 
-export type AlertSeverity = 'info' | 'success' | 'warning' | 'error'
+export type ConsoleBannerSeverity = 'info' | 'success' | 'warning' | 'error'
 
-interface InlineAlertProps {
-  severity: AlertSeverity
+interface ConsoleBannerProps {
+  severity: ConsoleBannerSeverity
   title?: ReactNode
   children: ReactNode
   action?: ReactNode
@@ -20,7 +20,7 @@ interface InlineAlertProps {
 }
 
 const SEVERITY_STYLE: Record<
-  AlertSeverity,
+  ConsoleBannerSeverity,
   { bg: string; border: string; color: string }
 > = {
   info: {
@@ -45,7 +45,7 @@ const SEVERITY_STYLE: Record<
   },
 }
 
-const renderSeverityIcon = (severity: AlertSeverity) => {
+const renderSeverityIcon = (severity: ConsoleBannerSeverity) => {
   switch (severity) {
     case 'success':
       return <CheckCircleOutlineRounded fontSize="small" />
@@ -59,22 +59,22 @@ const renderSeverityIcon = (severity: AlertSeverity) => {
 }
 
 /**
- * Inline status banner that replaces blocking browser `alert()` calls inside panels.
+ * Inline status banner for contextual warnings, errors, and permission guidance.
  */
-export const InlineAlert = ({
+export const ConsoleBanner = ({
   severity,
   title,
   children,
   action,
   onClose,
   compact = false,
-}: InlineAlertProps) => {
+}: ConsoleBannerProps) => {
   const palette = SEVERITY_STYLE[severity]
 
   return (
     <div
       role="alert"
-      className="wb-alert"
+      className="cs-banner"
       style={{
         backgroundColor: palette.bg,
         borderColor: palette.border,
@@ -119,7 +119,7 @@ export const InlineAlert = ({
           <Box
             sx={{
               fontSize: compact ? 'var(--text-xs)' : 'var(--text-sm)',
-              color: 'var(--text-primary)',
+              color: 'var(--cs-text-primary)',
               lineHeight: 'var(--leading-normal)',
             }}
           >

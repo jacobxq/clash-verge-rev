@@ -1,7 +1,7 @@
 import { Box } from '@mui/material'
 import type { MouseEvent, ReactNode } from 'react'
 
-export type StatusTone =
+type StatusTone =
   | 'neutral'
   | 'primary'
   | 'success'

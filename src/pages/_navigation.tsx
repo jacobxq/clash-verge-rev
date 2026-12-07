@@ -1,6 +1,8 @@
 import type { ComponentType, ReactNode } from 'react'
 
 import {
+  NavAppProxyColor,
+  NavAppProxyMono,
   NavConnectionsColor,
   NavConnectionsMono,
   NavHomeColor,
@@ -18,6 +20,7 @@ import {
 } from '@/ui/icons/nav-icons'
 
 import { navigationItems } from './_navigation-meta'
+import AppProxyPage from './app-proxy'
 import ConnectionsPage from './connections'
 import HomePage from './home'
 import LogsPage from './logs'
@@ -48,6 +51,11 @@ export const navItems: NavigationItem[] = [
     ...navigationItems.profiles,
     icon: [<NavProfilesMono key="mono" />, <NavProfilesColor key="color" />],
     Component: ProfilePage,
+  },
+  {
+    ...navigationItems.appProxy,
+    icon: [<NavAppProxyMono key="mono" />, <NavAppProxyColor key="color" />],
+    Component: AppProxyPage,
   },
   {
     ...navigationItems.connections,

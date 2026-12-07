@@ -350,7 +350,7 @@ impl Tray {
         let reassembled_version = *TOOLTIP_VERSION;
 
         let tooltip = format!(
-            "ProxyDeck {}\n{}: {}\n{}: {}\n{}: {}",
+            "ClashFlow {}\n{}: {}\n{}: {}\n{}: {}",
             reassembled_version,
             sys_proxy_text,
             switch_str(system_proxy),

@@ -359,7 +359,7 @@ export const useCustomTheme = () => {
     const isDark = mode === 'dark'
     const dt = isDark ? defaultDarkTheme : defaultTheme
     const primaryMain = setting.primary_color || dt.primary_color
-    const paperSurface = isDark ? '#1B202B' : '#FFFFFF'
+    const paperSurface = isDark ? '#171B22' : '#FFFFFF'
     const canvasSurface = dt.background_color
     const dividerColor = isDark
       ? 'rgba(255, 255, 255, 0.075)'

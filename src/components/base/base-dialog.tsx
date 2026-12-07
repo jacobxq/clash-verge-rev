@@ -9,6 +9,7 @@ import {
 } from '@mui/material'
 import { ReactNode } from 'react'
 
+import { ConsoleSheet, useUiShellMode } from '@/ui/console'
 import {
   WorkbenchDrawer,
   type WorkbenchDrawerMode,
@@ -63,16 +64,44 @@ export const BaseDialog: React.FC<Props> = ({
   onCancel,
   onClose,
 }) => {
+  const shellMode = useUiShellMode()
+
   if (presentation === 'drawer') {
     const normalizedDrawerContentSx = [
       ...(Array.isArray(contentSx) ? contentSx : contentSx ? [contentSx] : []),
       {
         width: '100%',
         maxWidth: '100%',
+        boxSizing: 'border-box',
         height: 'auto',
         maxHeight: 'none',
       },
     ]
+
+    if (shellMode === 'console') {
+      return (
+        <ConsoleSheet
+          open={open}
+          mode={drawerMode}
+          width={drawerWidth}
+          title={title}
+          okBtn={okBtn}
+          cancelBtn={cancelBtn}
+          disableOk={disableOk}
+          disableCancel={disableCancel}
+          disableFooter={disableFooter}
+          loading={loading}
+          contentSx={normalizedDrawerContentSx}
+          searchReady={searchReady}
+          dialogId={dialogId}
+          onOk={onOk}
+          onCancel={onCancel}
+          onClose={onClose}
+        >
+          {children}
+        </ConsoleSheet>
+      )
+    }
 
     return (
       <WorkbenchDrawer

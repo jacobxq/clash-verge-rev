@@ -6,7 +6,6 @@ import {
   RouterRounded,
   Telegram,
   TuneRounded,
-  ViewListRounded,
 } from '@mui/icons-material'
 import {
   alpha,
@@ -17,8 +16,9 @@ import {
   Typography,
 } from '@mui/material'
 import { useLockFn } from 'ahooks'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router'
 
 import { BasePage } from '@/components/base'
 import SettingClash from '@/components/setting/setting-clash'
@@ -28,16 +28,21 @@ import SettingVergeBasic from '@/components/setting/setting-verge-basic'
 import type { SettingEntry } from '@/components/setting/settings-catalog'
 import { SettingsSearch } from '@/components/setting/settings-search'
 import { showNotice } from '@/services/notice-service'
-import { SegmentedControl, type SegmentedOption } from '@/ui/workbench'
+import { ConsoleTabs, type ConsoleTabOption } from '@/ui/console'
 import { openExternalUrl } from '@/utils/open-external-url'
 
-type SettingCategory = 'all' | 'system' | 'clash' | 'basic' | 'advanced'
+type SettingCategory = 'system' | 'clash' | 'basic' | 'advanced'
+
+interface SettingsLocationState {
+  section?: SettingCategory
+  locateEntryId?: string
+}
 
 const settingCardSx = {
-  borderRadius: '12px',
-  bgcolor: 'background.paper',
-  border: '1px solid var(--border-subtle)',
-  boxShadow: 'var(--shadow-card)',
+  borderRadius: 'var(--cs-radius-md)',
+  bgcolor: 'var(--cs-surface)',
+  border: '1px solid var(--cs-border-subtle)',
+  boxShadow: 'var(--cs-shadow-card)',
   overflow: 'hidden',
 } as const
 
@@ -50,7 +55,37 @@ const SECTION_TO_CATEGORY: Record<string, SettingCategory> = {
 
 const SettingPage = () => {
   const { t } = useTranslation()
-  const [category, setCategory] = useState<SettingCategory>('system')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [category, setCategory] = useState<SettingCategory>(() => {
+    const state = location.state as SettingsLocationState | null
+    return state?.section ?? 'system'
+  })
+  const [pendingLocateId, setPendingLocateId] = useState<string | undefined>(
+    () => {
+      const state = location.state as SettingsLocationState | null
+      return state?.locateEntryId
+    },
+  )
+
+  useEffect(() => {
+    const state = location.state as SettingsLocationState | null
+    if (!state?.section && !state?.locateEntryId) return
+    const raf = requestAnimationFrame(() => {
+      if (state.section) {
+        setCategory(state.section)
+      }
+      if (state.locateEntryId) {
+        setPendingLocateId(state.locateEntryId)
+      }
+      void navigate(location.pathname, { replace: true, state: null })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [location.key, location.pathname, location.state, navigate])
+
+  const handleInitialLocateHandled = useCallback(() => {
+    setPendingLocateId(undefined)
+  }, [])
 
   const onError = (err: any) => {
     showNotice.error(err)
@@ -74,7 +109,7 @@ const SettingPage = () => {
 
   const handleLocateEntry = useCallback((entry: SettingEntry) => {
     const matched = SECTION_TO_CATEGORY[entry.section]
-    setCategory(matched ?? 'all')
+    setCategory(matched ?? 'system')
   }, [])
 
   const categories: {
@@ -102,17 +137,11 @@ const SettingPage = () => {
       label: t('settings.components.verge.advanced.title'),
       icon: <AppsRounded sx={{ fontSize: 18 }} />,
     },
-    {
-      id: 'all',
-      label: t('shared.filters.logLevels.all'),
-      icon: <ViewListRounded sx={{ fontSize: 18 }} />,
-    },
   ]
 
-  const isVisible = (id: Exclude<SettingCategory, 'all'>) =>
-    category === 'all' || category === id
+  const isVisible = (id: SettingCategory) => category === id
 
-  const categoryOptions = useMemo<SegmentedOption<SettingCategory>[]>(
+  const categoryOptions = useMemo<ConsoleTabOption<SettingCategory>[]>(
     () => [
       {
         value: 'system',
@@ -134,17 +163,16 @@ const SettingPage = () => {
         label: t('settings.components.verge.advanced.title'),
         icon: <AppsRounded sx={{ fontSize: 16 }} />,
       },
-      {
-        value: 'all',
-        label: t('shared.filters.logLevels.all'),
-        icon: <ViewListRounded sx={{ fontSize: 16 }} />,
-      },
     ],
     [t],
   )
 
   return (
-    <SettingsSearch onLocate={handleLocateEntry}>
+    <SettingsSearch
+      onLocate={handleLocateEntry}
+      initialLocateId={pendingLocateId}
+      onInitialLocateHandled={handleInitialLocateHandled}
+    >
       {(searchHeader, results, hidden) => (
         <BasePage
           title={t('settings.page.title')}
@@ -162,9 +190,9 @@ const SettingPage = () => {
                 variant="outlined"
                 aria-label={t('settings.page.actionsGroupLabel')}
                 sx={{
-                  bgcolor: 'background.paper',
-                  borderRadius: '9px',
-                  border: '1px solid var(--border-subtle)',
+                  bgcolor: 'var(--cs-surface)',
+                  borderRadius: 'var(--cs-radius-sm)',
+                  border: '1px solid var(--cs-border-subtle)',
                 }}
               >
                 <IconButton
@@ -212,7 +240,7 @@ const SettingPage = () => {
                 overflowX: 'auto',
               }}
             >
-              <SegmentedControl
+              <ConsoleTabs
                 size="sm"
                 value={category}
                 onChange={setCategory}
@@ -225,7 +253,7 @@ const SettingPage = () => {
               component="nav"
               aria-label={t('settings.page.title')}
               sx={{
-                width: 204,
+                width: 224,
                 flexShrink: 0,
                 position: 'sticky',
                 top: 0,
@@ -233,10 +261,10 @@ const SettingPage = () => {
                 flexDirection: 'column',
                 gap: 0.5,
                 p: 0.85,
-                borderRadius: '12px',
-                bgcolor: 'background.paper',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-card)',
+                borderRadius: 'var(--cs-radius-md)',
+                bgcolor: 'var(--cs-surface)',
+                border: '1px solid var(--cs-border-subtle)',
+                boxShadow: 'var(--cs-shadow-card)',
               }}
             >
               {categories.map((item) => {
@@ -286,7 +314,7 @@ const SettingPage = () => {
                               theme.palette.primary.main,
                               theme.palette.mode === 'dark' ? 0.24 : 0.14,
                             )
-                          : 'var(--surface-hover)',
+                          : 'var(--cs-hover)',
                       },
                     })}
                   >
@@ -311,7 +339,7 @@ const SettingPage = () => {
                 flex: 1,
                 minWidth: 0,
                 width: '100%',
-                maxWidth: category === 'all' ? 'none' : 860,
+                maxWidth: 860,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 1.5,

@@ -72,7 +72,7 @@ import {
   useProfileUpdates,
   useSetProfileLoading,
 } from '@/store/app-store-context'
-import { SplitWorkbench, StatusPill } from '@/ui/workbench'
+import { ConsoleBadge, ConsoleMasterDetail } from '@/ui/console'
 import { debugLog } from '@/utils/debug'
 import { isValidUrl } from '@/utils/network'
 
@@ -911,10 +911,10 @@ const ProfilePage = () => {
           mt: 1.5,
           mb: 1.25,
           p: 1.25,
-          borderRadius: '12px',
-          bgcolor: 'background.paper',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-card)',
+          borderRadius: 'var(--cs-radius-md)',
+          bgcolor: 'var(--cs-surface)',
+          border: '1px solid var(--cs-border-subtle)',
+          boxShadow: 'var(--cs-shadow-card)',
           flexShrink: 0,
         }}
       >
@@ -985,7 +985,7 @@ const ProfilePage = () => {
             {t('shared.actions.new')}
           </Button>
           <Box sx={{ display: { xs: 'none', lg: 'inline-flex' } }}>
-            <StatusPill
+            <ConsoleBadge
               size="xs"
               tone="neutral"
               label=".yaml / .yml"
@@ -1099,7 +1099,7 @@ const ProfilePage = () => {
         const inspectedUidValue = inspectedItem?.uid ?? ''
         return (
           <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-            <SplitWorkbench
+            <ConsoleMasterDetail
               mainPane={mainProfilesArea}
               inspectorOpen={inspectorOpen && Boolean(inspectedItem)}
               inspectorTitle={inspectedItem?.name ?? t('profiles.page.title')}

@@ -1,4 +1,4 @@
-import { FeaturedPlayListRounded } from '@mui/icons-material'
+import { EditNoteRounded, FeaturedPlayListRounded } from '@mui/icons-material'
 import {
   Box,
   Badge,
@@ -182,6 +182,18 @@ export const ProfileMore = (props: Props) => {
                 <FeaturedPlayListRounded fontSize="inherit" />
               </IconButton>
             ))}
+          <IconButton
+            size="small"
+            edge="end"
+            color="inherit"
+            title={t('profiles.components.menu.editFile')}
+            onClick={(e) => {
+              e.stopPropagation()
+              onEditFile()
+            }}
+          >
+            <EditNoteRounded fontSize="inherit" />
+          </IconButton>
         </Box>
       </ProfileBox>
 

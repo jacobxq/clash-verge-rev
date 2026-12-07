@@ -8,7 +8,6 @@ import {
   Checkbox,
   FormControlLabel,
   FormGroup,
-  Grid,
   IconButton,
   Skeleton,
   Tooltip,
@@ -17,7 +16,7 @@ import { useLockFn } from 'ahooks'
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BasePage } from '@/components/base'
+import { BaseDialog, BasePage } from '@/components/base'
 import { CurrentProxyCard } from '@/components/home/current-proxy-card'
 import { EnhancedCard } from '@/components/home/enhanced-card'
 import { EnhancedTrafficStats } from '@/components/home/enhanced-traffic-stats'
@@ -25,17 +24,9 @@ import { HomeProfileCard } from '@/components/home/home-profile-card'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
 import { showNotice } from '@/services/notice-service'
-import {
-  SegmentedControl,
-  WorkbenchDrawer,
-  type SegmentedOption,
-} from '@/ui/workbench'
+import { ConsoleTabs, type ConsoleTabOption } from '@/ui/console'
 import { openExternalUrl } from '@/utils/open-external-url'
 
-const preloadTestCard = () =>
-  import('@/components/home/test-card').then((module) => ({
-    default: module.TestCard,
-  }))
 const preloadIpInfoCard = () =>
   import('@/components/home/ip-info-card').then((module) => ({
     default: module.IpInfoCard,
@@ -49,7 +40,6 @@ const preloadSystemInfoCard = () =>
     default: module.SystemInfoCard,
   }))
 
-const LazyTestCard = lazy(preloadTestCard)
 const LazyIpInfoCard = lazy(preloadIpInfoCard)
 const LazyClashInfoCard = lazy(preloadClashInfoCard)
 const LazySystemInfoCard = lazy(preloadSystemInfoCard)
@@ -58,7 +48,6 @@ const LazySystemInfoCard = lazy(preloadSystemInfoCard)
 // eslint-disable-next-line react-refresh/only-export-components
 export const preloadHomePageCards = () =>
   Promise.all([
-    preloadTestCard().catch(() => {}),
     preloadIpInfoCard().catch(() => {}),
     preloadClashInfoCard().catch(() => {}),
     preloadSystemInfoCard().catch(() => {}),
@@ -72,7 +61,6 @@ interface HomeCardsSettings {
   info: boolean
   clashinfo: boolean
   systeminfo: boolean
-  test: boolean
   ip: boolean
   [key: string]: boolean
 }
@@ -84,7 +72,6 @@ const DEFAULT_HOME_CARDS: HomeCardsSettings = {
   traffic: true,
   clashinfo: true,
   systeminfo: true,
-  test: true,
   ip: true,
 }
 
@@ -120,10 +107,11 @@ const HomeSettingsDialog = ({
   }
 
   return (
-    <WorkbenchDrawer
+    <BaseDialog
       open
-      mode="overlay"
-      width="narrow"
+      presentation="drawer"
+      drawerMode="overlay"
+      drawerWidth="narrow"
       title={t('home.page.settings.title')}
       okBtn={t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}
@@ -162,15 +150,6 @@ const HomeSettingsDialog = ({
         <FormControlLabel
           control={
             <Checkbox
-              checked={cards.test || false}
-              onChange={() => handleToggle('test')}
-            />
-          }
-          label={t('home.page.settings.cards.tests')}
-        />
-        <FormControlLabel
-          control={
-            <Checkbox
               checked={cards.ip || false}
               onChange={() => handleToggle('ip')}
             />
@@ -196,7 +175,7 @@ const HomeSettingsDialog = ({
           label={t('home.page.settings.cards.systemInfo')}
         />
       </FormGroup>
-    </WorkbenchDrawer>
+    </BaseDialog>
   )
 }
 
@@ -210,7 +189,7 @@ const DiagnosticsDeck = ({
   const { t } = useTranslation()
   const [tab, setTab] = useState<'clash' | 'system'>('clash')
 
-  const tabOptions: SegmentedOption<'clash' | 'system'>[] = useMemo(
+  const tabOptions: ConsoleTabOption<'clash' | 'system'>[] = useMemo(
     () => [
       { value: 'clash', label: t('home.page.settings.cards.clashInfo') },
       { value: 'system', label: t('home.page.settings.cards.systemInfo') },
@@ -237,7 +216,8 @@ const DiagnosticsDeck = ({
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ mb: 1, alignSelf: 'flex-start' }}>
-        <SegmentedControl
+        <ConsoleTabs
+          variant="underline"
           size="xs"
           options={tabOptions}
           value={tab}
@@ -276,84 +256,98 @@ const HomePage = () => {
   const showClashDiag = Boolean(homeCards.clashinfo)
   const showSystemDiag = Boolean(homeCards.systeminfo)
   const showDiag = showClashDiag || showSystemDiag
+  const hasLeftColumn = Boolean(homeCards.traffic || homeCards.ip)
+  const hasRightColumn = Boolean(homeCards.proxy || showDiag)
+  const hasBothColumns = hasLeftColumn && hasRightColumn
 
-  const zone3Count =
-    (homeCards.test ? 1 : 0) + (homeCards.ip ? 1 : 0) + (showDiag ? 1 : 0)
-  const zone3MdSize = zone3Count > 0 ? Math.floor(12 / zone3Count) : 4
-
-  const bentoContent = useMemo(
+  const cockpitContent = useMemo(
     () => (
-      <Grid container spacing={1.5} columns={12}>
-        {/* Zone 1: Traffic Telemetry (7) + Current Proxy (5) */}
-        {homeCards.traffic && (
-          <Grid size={{ xs: 12, md: homeCards.proxy ? 7 : 12 }}>
-            <EnhancedCard
-              title={t('home.page.cards.trafficStats')}
-              icon={<SpeedOutlined />}
-              iconColor="secondary"
-            >
-              <EnhancedTrafficStats />
-            </EnhancedCard>
-          </Grid>
-        )}
-        {homeCards.proxy && (
-          <Grid size={{ xs: 12, md: homeCards.traffic ? 5 : 12 }}>
-            <CurrentProxyCard />
-          </Grid>
-        )}
-
-        {/* Zone 2: Current Subscription */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        {/* Top Subscription Status Ribbon */}
         {homeCards.profile && (
-          <Grid size={12}>
-            <HomeProfileCard
-              current={current}
-              onProfileUpdated={mutateProfiles}
-            />
-          </Grid>
+          <HomeProfileCard
+            current={current}
+            onProfileUpdated={mutateProfiles}
+          />
         )}
 
-        {/* Zone 3: Probe & Diagnostics Deck */}
-        {homeCards.ip && (
-          <Grid size={{ xs: 12, md: zone3MdSize }}>
-            <Suspense
-              fallback={<Skeleton variant="rectangular" height={200} />}
-            >
-              <LazyIpInfoCard />
-            </Suspense>
-          </Grid>
+        {/* Asymmetric 2-Column Cockpit: Telemetry & Probes (Left 1.55fr) + Active Proxy & Diagnostics (Right 1fr) */}
+        {(hasLeftColumn || hasRightColumn) && (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: hasBothColumns
+                ? { xs: '1fr', lg: 'minmax(0, 1.55fr) minmax(0, 1fr)' }
+                : '1fr',
+              gap: 1.5,
+              alignItems: 'start',
+            }}
+          >
+            {hasLeftColumn && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1.5,
+                  minWidth: 0,
+                }}
+              >
+                {homeCards.traffic && (
+                  <EnhancedCard
+                    title={t('home.page.cards.trafficStats')}
+                    icon={<SpeedOutlined />}
+                    iconColor="secondary"
+                  >
+                    <EnhancedTrafficStats />
+                  </EnhancedCard>
+                )}
+
+                {homeCards.ip && (
+                  <Suspense
+                    fallback={<Skeleton variant="rectangular" height={200} />}
+                  >
+                    <LazyIpInfoCard />
+                  </Suspense>
+                )}
+              </Box>
+            )}
+
+            {hasRightColumn && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1.5,
+                  minWidth: 0,
+                }}
+              >
+                {homeCards.proxy && <CurrentProxyCard />}
+                {showDiag && (
+                  <DiagnosticsDeck
+                    showClash={showClashDiag}
+                    showSystem={showSystemDiag}
+                  />
+                )}
+              </Box>
+            )}
+          </Box>
         )}
-        {homeCards.test && (
-          <Grid size={{ xs: 12, md: zone3MdSize }}>
-            <Suspense
-              fallback={<Skeleton variant="rectangular" height={200} />}
-            >
-              <LazyTestCard />
-            </Suspense>
-          </Grid>
-        )}
-        {showDiag && (
-          <Grid size={{ xs: 12, md: zone3MdSize }}>
-            <DiagnosticsDeck
-              showClash={showClashDiag}
-              showSystem={showSystemDiag}
-            />
-          </Grid>
-        )}
-      </Grid>
+      </Box>
     ),
     [
       current,
+      hasBothColumns,
+      hasLeftColumn,
+      hasRightColumn,
       homeCards.ip,
       homeCards.profile,
       homeCards.proxy,
-      homeCards.test,
       homeCards.traffic,
       mutateProfiles,
       showClashDiag,
       showDiag,
       showSystemDiag,
       t,
-      zone3MdSize,
     ],
   )
 
@@ -375,7 +369,7 @@ const HomePage = () => {
         </Box>
       }
     >
-      {bentoContent}
+      {cockpitContent}
 
       {settingsOpen && (
         <HomeSettingsDialog

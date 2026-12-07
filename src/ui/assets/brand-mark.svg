@@ -1,27 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="pd-bg" x1="96" y1="64" x2="928" y2="960" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#101B3D"/>
-      <stop offset="0.52" stop-color="#172A6B"/>
-      <stop offset="1" stop-color="#0B4FA8"/>
+    <linearGradient id="cf-bg" x1="80" y1="64" x2="944" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1218"/>
+      <stop offset="56%" stop-color="#0F2D33"/>
+      <stop offset="100%" stop-color="#0D9488"/>
     </linearGradient>
-    <radialGradient id="pd-glow" cx="0.31" cy="0.22" r="0.78">
-      <stop offset="0" stop-color="#60A5FA" stop-opacity="0.34"/>
-      <stop offset="1" stop-color="#60A5FA" stop-opacity="0"/>
+    <radialGradient id="cf-glow" cx="0.28" cy="0.22" r="0.78">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="pd-mark" x1="320" y1="208" x2="760" y2="720" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#D6E7FF"/>
+    <linearGradient id="cf-white" x1="250" y1="260" x2="660" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CCFBF1"/>
     </linearGradient>
-    <linearGradient id="pd-flow" x1="484" y1="400" x2="652" y2="400" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#A5F3FC"/>
-      <stop offset="1" stop-color="#22D3EE"/>
+    <linearGradient id="cf-teal" x1="510" y1="512" x2="795" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#99F6E4"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="cf-amber" x1="390" y1="458" x2="496" y2="566" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
     </linearGradient>
   </defs>
-  <rect x="48" y="48" width="928" height="928" rx="216" fill="url(#pd-bg)"/>
-  <rect x="48" y="48" width="928" height="928" rx="216" fill="url(#pd-glow)"/>
-  <rect x="63" y="63" width="898" height="898" rx="203" fill="none" stroke="#93C5FD" stroke-opacity="0.25" stroke-width="6"/>
-  <path d="M 428 200 H 616 C 760 200 846 292 846 400 C 846 508 760 600 616 600 H 428 V 468 H 604 C 664 468 696 442 696 400 C 696 358 664 332 604 332 H 428 Z" fill="url(#pd-mark)"/>
-  <rect x="288" y="200" width="140" height="584" rx="56" fill="url(#pd-mark)"/>
-  <path d="M 496 400 H 636 M 582 344 L 640 400 L 582 456" fill="none" stroke="url(#pd-flow)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="48" y="48" width="928" height="928" rx="224" fill="url(#cf-bg)"/>
+  <rect x="48" y="48" width="928" height="928" rx="224" fill="url(#cf-glow)"/>
+  <rect x="64" y="64" width="896" height="896" rx="210" fill="none" stroke="#5EEAD4" stroke-opacity="0.22" stroke-width="6"/>
+  <path d="M 624 318 C 530 246, 286 276, 286 512 C 286 748, 530 778, 624 706" fill="none" stroke="url(#cf-white)" stroke-width="112" stroke-linecap="round"/>
+  <circle cx="444" cy="512" r="54" fill="url(#cf-amber)"/>
+  <path d="M 578 512 H 686" fill="none" stroke="url(#cf-teal)" stroke-width="100" stroke-linecap="round"/>
+  <path d="M 642 408 L 800 512 L 642 616 L 678 512 Z" fill="url(#cf-teal)"/>
 </svg>

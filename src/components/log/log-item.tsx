@@ -11,13 +11,14 @@ const Item = styled(Box)(({ theme: { palette, typography } }) => ({
   position: 'relative',
   padding: '8px 16px',
   lineHeight: 1.4,
-  borderBottom: `1px solid ${palette.divider}`,
+  borderBottom: '1px solid var(--cs-border-subtle)',
   fontSize: '0.84rem',
   fontFamily: typography.fontFamily,
+  fontVariantNumeric: 'tabular-nums',
   userSelect: 'text',
   transition: 'background-color 120ms cubic-bezier(0.2, 0, 0, 1)',
   '&:hover': {
-    backgroundColor: 'var(--surface-hover)',
+    backgroundColor: 'var(--cs-hover)',
   },
   '& .log-copy-btn': {
     position: 'absolute',

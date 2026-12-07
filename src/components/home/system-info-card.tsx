@@ -23,7 +23,7 @@ import { useVerge } from '@/hooks/use-verge'
 import { getSystemInfo } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import { useQuery } from '@/services/query-client'
-import { StatusPill } from '@/ui/workbench'
+import { ConsoleBadge } from '@/ui/console'
 import { version as appVersion } from '@root/package.json'
 
 import { EnhancedCard } from './enhanced-card'
@@ -258,7 +258,7 @@ export const SystemInfoCard = () => {
               {getModeText()}
             </Typography>
             {isSidecarMode && (
-              <StatusPill
+              <ConsoleBadge
                 tone="warning"
                 size="xs"
                 label={t(

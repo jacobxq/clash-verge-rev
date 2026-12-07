@@ -14,7 +14,6 @@ import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
 import { showNotice } from '@/services/notice-service'
 
-import { AppProxyViewer } from './mods/app-proxy-viewer'
 import { GuardState } from './mods/guard-state'
 import { SettingList, SettingItem } from './mods/setting-comp'
 import { SysproxyViewer } from './mods/sysproxy-viewer'
@@ -30,7 +29,6 @@ const SettingSystem = ({ onError }: Props) => {
   const { verge, mutateVerge, patchVerge } = useVerge()
   const { uninstallServiceAndStartSidecar } = useServiceUninstaller()
   const { runState } = useSystemState()
-  const appProxyRef = useRef<DialogRef>(null)
   const sysproxyRef = useRef<DialogRef>(null)
   const tunRef = useRef<DialogRef>(null)
 
@@ -109,25 +107,6 @@ const SettingSystem = ({ onError }: Props) => {
       )}
 
       <SettingItem
-        data-setting-target="settings.sections.system.fields.appProxy"
-        label={t('settings.sections.system.fields.appProxy')}
-        extra={
-          <TooltipIcon
-            title={t('settings.sections.system.tooltips.appProxy')}
-            sx={{ opacity: 0.7 }}
-          />
-        }
-      >
-        <Button
-          size="small"
-          variant="outlined"
-          onClick={() => appProxyRef.current?.open()}
-        >
-          {t('settings.modals.appProxy.actions.manage')}
-        </Button>
-      </SettingItem>
-
-      <SettingItem
         data-setting-target="settings.sections.system.fields.autoLaunch"
         label={t('settings.sections.system.fields.autoLaunch')}
       >
@@ -176,7 +155,6 @@ const SettingSystem = ({ onError }: Props) => {
 
       <SysproxyViewer ref={sysproxyRef} />
       <TunViewer ref={tunRef} />
-      <AppProxyViewer ref={appProxyRef} />
     </SettingList>
   )
 }

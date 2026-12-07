@@ -7,18 +7,8 @@ import {
   LinkRounded,
   MemoryRounded,
 } from '@mui/icons-material'
-import {
-  Alert,
-  Box,
-  Button,
-  Grid,
-  PaletteColor,
-  Paper,
-  Typography,
-  alpha,
-  useTheme,
-} from '@mui/material'
-import { ReactNode, memo, useMemo } from 'react'
+import { Alert, Box, Button, Paper, Typography } from '@mui/material'
+import { useMemo } from 'react'
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary'
 import { useTranslation } from 'react-i18next'
 
@@ -27,130 +17,12 @@ import { useMemoryData } from '@/hooks/use-memory-data'
 import { useTrafficData } from '@/hooks/use-traffic-data'
 import { useVerge } from '@/hooks/use-verge'
 import { useVisibility } from '@/hooks/use-visibility'
+import { ConsoleKpiStrip, type ConsoleKpiItem } from '@/ui/console'
 import parseTraffic from '@/utils/parse-traffic'
 
 import { EnhancedCanvasTrafficGraph } from './enhanced-canvas-traffic-graph'
 
-interface StatCardProps {
-  icon: ReactNode
-  title: string
-  value: string | number
-  unit: string
-  color: 'primary' | 'secondary' | 'error' | 'warning' | 'info' | 'success'
-  onClick?: () => void
-}
-
-// 统计卡片组件 - 使用memo优化
-const CompactStatCard = memo(
-  ({ icon, title, value, unit, color, onClick }: StatCardProps) => {
-    const theme = useTheme()
-
-    // 获取调色板颜色 - 使用useMemo避免重复计算
-    const colorValue = useMemo(() => {
-      const palette = theme.palette
-      if (
-        color in palette &&
-        palette[color as keyof typeof palette] &&
-        'main' in (palette[color as keyof typeof palette] as PaletteColor)
-      ) {
-        return (palette[color as keyof typeof palette] as PaletteColor).main
-      }
-      return palette.primary.main
-    }, [theme.palette, color])
-
-    return (
-      <Paper
-        elevation={0}
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          borderRadius: '10px',
-          bgcolor: alpha(
-            colorValue,
-            theme.palette.mode === 'dark' ? 0.08 : 0.05,
-          ),
-          border: `1px solid ${alpha(colorValue, theme.palette.mode === 'dark' ? 0.2 : 0.14)}`,
-          padding: '9px 10px',
-          transition:
-            'background-color 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms cubic-bezier(0.2, 0, 0, 1)',
-          cursor: onClick ? 'pointer' : 'default',
-          '&:hover': onClick
-            ? {
-                bgcolor: alpha(colorValue, 0.12),
-                border: `1px solid ${alpha(colorValue, 0.32)}`,
-                boxShadow: 'var(--shadow-card)',
-              }
-            : {},
-        }}
-        onClick={onClick}
-      >
-        {/* 图标容器 */}
-        <Grid
-          component="div"
-          sx={{
-            mr: 1.25,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 32,
-            height: 32,
-            borderRadius: '9px',
-            bgcolor: alpha(
-              colorValue,
-              theme.palette.mode === 'dark' ? 0.16 : 0.12,
-            ),
-            color: colorValue,
-            flexShrink: 0,
-          }}
-        >
-          {icon}
-        </Grid>
-
-        {/* 文本内容 */}
-        <Grid component="div" sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            noWrap
-            sx={{ display: 'block', lineHeight: 1.25 }}
-          >
-            {title}
-          </Typography>
-          <Grid
-            component="div"
-            sx={{ display: 'flex', alignItems: 'baseline', mt: 0.15 }}
-          >
-            <Typography
-              variant="body1"
-              noWrap
-              sx={{
-                mr: 0.5,
-                fontWeight: 700,
-                fontSize: '0.95rem',
-                fontVariantNumeric: 'tabular-nums',
-                lineHeight: 1.25,
-              }}
-            >
-              {value}
-            </Typography>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontVariantNumeric: 'tabular-nums' }}
-            >
-              {unit}
-            </Typography>
-          </Grid>
-        </Grid>
-      </Paper>
-    )
-  },
-)
-
-// 添加显示名称
-CompactStatCard.displayName = 'CompactStatCard'
-
-// Element identity is stable, so CompactStatCard's memo comparison holds
+// Element identity is stable, so KPI strip avoids extra churn
 // across per-second parsedData updates.
 const uploadSpeedIcon = <ArrowUpwardRounded fontSize="small" />
 const downloadSpeedIcon = <ArrowDownwardRounded fontSize="small" />
@@ -275,56 +147,61 @@ export const EnhancedTrafficStats = () => {
   }, [trafficGraph, pageVisible])
 
   // 使用useMemo计算统计卡片配置
-  const statCards = useMemo(() => {
-    const cards: StatCardProps[] = [
+  const kpiItems = useMemo<ConsoleKpiItem[]>(() => {
+    const items: ConsoleKpiItem[] = [
       {
+        id: 'up-speed',
         icon: uploadSpeedIcon,
-        title: t('home.components.traffic.metrics.uploadSpeed'),
+        label: t('home.components.traffic.metrics.uploadSpeed'),
         value: parsedData.up,
         unit: `${parsedData.upUnit}/s`,
-        color: 'secondary' as const,
+        tone: 'warning',
       },
       {
+        id: 'down-speed',
         icon: downloadSpeedIcon,
-        title: t('home.components.traffic.metrics.downloadSpeed'),
+        label: t('home.components.traffic.metrics.downloadSpeed'),
         value: parsedData.down,
         unit: `${parsedData.downUnit}/s`,
-        color: 'primary' as const,
+        tone: 'accent',
       },
       {
+        id: 'active-connections',
         icon: activeConnectionsIcon,
-        title: t('home.components.traffic.metrics.activeConnections'),
-        value: parsedData.connectionsCount,
-        unit: '',
-        color: 'success' as const,
+        label: t('home.components.traffic.metrics.activeConnections'),
+        value: parsedData.connectionsCount ?? 0,
+        tone: 'success',
       },
       {
+        id: 'up-total',
         icon: uploadedIcon,
-        title: t('shared.labels.uploaded'),
+        label: t('shared.labels.uploaded'),
         value: parsedData.uploadTotal,
         unit: parsedData.uploadTotalUnit,
-        color: 'secondary' as const,
+        tone: 'warning',
       },
       {
+        id: 'down-total',
         icon: downloadedIcon,
-        title: t('shared.labels.downloaded'),
+        label: t('shared.labels.downloaded'),
         value: parsedData.downloadTotal,
         unit: parsedData.downloadTotalUnit,
-        color: 'primary' as const,
+        tone: 'accent',
       },
     ]
 
     if (displayMemory) {
-      cards.push({
+      items.push({
+        id: 'memory',
         icon: memoryUsageIcon,
-        title: t('home.components.traffic.metrics.memoryUsage'),
+        label: t('home.components.traffic.metrics.memoryUsage'),
         value: parsedData.inuse,
         unit: parsedData.inuseUnit,
-        color: 'error' as const,
+        tone: 'error',
       })
     }
 
-    return cards
+    return items
   }, [t, parsedData, displayMemory])
 
   return (
@@ -334,20 +211,10 @@ export const EnhancedTrafficStats = () => {
         console.error('[EnhancedTrafficStats]', error, errorInfo)
       }
     >
-      <Grid container spacing={1} columns={{ xs: 8, sm: 8, md: 12 }}>
-        {trafficGraph && (
-          <Grid size={12}>
-            {/* 流量图表区域 */}
-            {trafficGraphComponent}
-          </Grid>
-        )}
-        {/* 统计卡片区域 */}
-        {statCards.map((card) => (
-          <Grid key={card.title} size={4}>
-            <CompactStatCard {...card} />
-          </Grid>
-        ))}
-      </Grid>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+        <ConsoleKpiStrip items={kpiItems} />
+        {trafficGraph && trafficGraphComponent}
+      </Box>
     </ErrorBoundary>
   )
 }

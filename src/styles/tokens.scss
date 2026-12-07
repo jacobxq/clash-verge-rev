@@ -2,30 +2,30 @@
   color-scheme: light;
 
   /* Brand & semantic accents */
-  --primary-main: #2563eb;
-  --primary-soft: rgba(37, 99, 235, 0.12);
-  --primary-soft-hover: rgba(37, 99, 235, 0.18);
-  --secondary-main: #ea580c;
+  --primary-main: #0d9488;
+  --primary-soft: rgba(13, 148, 136, 0.12);
+  --primary-soft-hover: rgba(13, 148, 136, 0.18);
+  --secondary-main: #d97706;
   --success-main: #16a34a;
   --warning-main: #d97706;
   --error-main: #dc2626;
   --info-main: #0284c7;
 
   /* Layered surfaces */
-  --surface-canvas: #f3f5f8;
-  --surface-sidebar: #ebeff5;
+  --surface-canvas: #f6f6f3;
+  --surface-sidebar: #ecece8;
   --surface-card: #ffffff;
   --surface-elevated: #ffffff;
-  --surface-subtle: #f7f9fc;
-  --surface-hover: rgba(15, 23, 42, 0.045);
-  --surface-active: rgba(37, 99, 235, 0.1);
+  --surface-subtle: #f2f2ee;
+  --surface-hover: rgba(20, 24, 31, 0.045);
+  --surface-active: rgba(13, 148, 136, 0.11);
 
   /* Legacy CSS variable compatibility aliases */
   --background-color: var(--surface-canvas);
   --background-color-alpha: var(--primary-soft);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #14181f;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
   --selection-color: #ffffff;
 
   /* Hairline borders & dividers */
@@ -100,9 +100,9 @@
   --wb-topbar-h: 44px;
   --wb-rail-w: 208px;
   --wb-rail-collapsed-w: 60px;
-  --wb-drawer-narrow-w: 360px;
-  --wb-drawer-w: 420px;
-  --wb-drawer-wide-w: 560px;
+  --wb-drawer-narrow-w: 420px;
+  --wb-drawer-w: 540px;
+  --wb-drawer-wide-w: 680px;
   --wb-backdrop: rgba(15, 23, 42, 0.36);
 
   /* Status surface / border / text triplets */
@@ -126,22 +126,22 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --primary-main: #3b82f6;
-  --primary-soft: rgba(59, 130, 246, 0.16);
-  --primary-soft-hover: rgba(59, 130, 246, 0.24);
-  --secondary-main: #fb923c;
+  --primary-main: #14b8a6;
+  --primary-soft: rgba(20, 184, 166, 0.16);
+  --primary-soft-hover: rgba(20, 184, 166, 0.24);
+  --secondary-main: #f59e0b;
   --success-main: #22c55e;
   --warning-main: #f59e0b;
   --error-main: #ef4444;
   --info-main: #38bdf8;
 
-  --surface-canvas: #12151c;
-  --surface-sidebar: #161a22;
-  --surface-card: #1b202b;
-  --surface-elevated: #222836;
-  --surface-subtle: #171b24;
+  --surface-canvas: #0e1014;
+  --surface-sidebar: #13161c;
+  --surface-card: #171b22;
+  --surface-elevated: #202631;
+  --surface-subtle: #1d222b;
   --surface-hover: rgba(248, 250, 252, 0.055);
-  --surface-active: rgba(59, 130, 246, 0.18);
+  --surface-active: rgba(20, 184, 166, 0.18);
 
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;

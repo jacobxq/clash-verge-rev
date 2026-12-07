@@ -28,7 +28,7 @@ import { useAppRefreshers } from '@/providers/app-data-context'
 import { updateProfile } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
-import { StatusPill } from '@/ui/workbench'
+import { ConsoleBadge } from '@/ui/console'
 import { isValidUrl } from '@/utils/network'
 import { openExternalUrl } from '@/utils/open-external-url'
 import parseTraffic from '@/utils/parse-traffic'
@@ -89,16 +89,46 @@ const ProfileDetails = ({
   }, [current.extra, usedTraffic])
 
   return (
-    <Box>
-      <Stack spacing={2}>
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          md: current.extra
+            ? 'minmax(0, 1.1fr) minmax(0, 1.3fr) auto'
+            : 'minmax(0, 1fr) auto',
+        },
+        alignItems: 'center',
+        gap: 1.5,
+      }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5,
+          flexWrap: 'wrap',
+          minWidth: 0,
+        }}
+      >
         {current.url && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <DnsOutlined fontSize="small" color="action" />
+          <Stack
+            direction="row"
+            spacing={0.75}
+            sx={{ alignItems: 'center', minWidth: 0 }}
+          >
+            <DnsOutlined
+              sx={{ fontSize: 16, color: 'text.secondary', flexShrink: 0 }}
+            />
             <Typography
               variant="body2"
               color="text.secondary"
               noWrap
-              sx={{ display: 'flex', alignItems: 'center' }}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: 'var(--text-sm)',
+              }}
             >
               <span style={{ flexShrink: 0 }}>{t('shared.labels.from')}: </span>
               {current.home ? (
@@ -109,9 +139,9 @@ const ProfileDetails = ({
                     display: 'inline-flex',
                     alignItems: 'center',
                     minWidth: 0,
-                    maxWidth: 'calc(100% - 40px)',
+                    maxWidth: 220,
                     ml: 0.5,
-                    fontWeight: 'medium',
+                    fontWeight: 600,
                   }}
                   title={parseUrl(current.url)}
                 >
@@ -122,7 +152,7 @@ const ProfileDetails = ({
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
                       minWidth: 0,
-                      flex: 1,
+                      fontSize: 'inherit',
                     }}
                   >
                     {parseUrl(current.url)}
@@ -130,7 +160,7 @@ const ProfileDetails = ({
                   <LaunchOutlined
                     fontSize="inherit"
                     sx={{
-                      ml: 0.5,
+                      ml: 0.4,
                       fontSize: '0.8rem',
                       opacity: 0.7,
                       flexShrink: 0,
@@ -145,9 +175,9 @@ const ProfileDetails = ({
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
                     minWidth: 0,
-                    flex: 1,
                     ml: 0.5,
-                    fontWeight: 'medium',
+                    fontWeight: 600,
+                    fontSize: 'inherit',
                   }}
                   title={parseUrl(current.url)}
                 >
@@ -158,74 +188,115 @@ const ProfileDetails = ({
           </Stack>
         )}
 
-        {current.updated && (
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <StatusPill
-              tone="neutral"
-              size="xs"
-              icon={
-                <UpdateOutlined
-                  sx={{
-                    fontSize: 14,
-                    animation: updating
-                      ? `${round} 1.5s linear infinite`
-                      : 'none',
-                  }}
-                />
-              }
-              label={t('shared.labels.updateTime')}
-              value={dayjs(current.updated * 1000).format('YYYY-MM-DD HH:mm')}
-              onClick={onUpdateProfile}
-            />
-          </Box>
+        {current.extra && current.extra.expire > 0 && (
+          <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center' }}>
+            <EventOutlined sx={{ fontSize: 16, color: 'text.secondary' }} />
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontSize: 'var(--text-sm)' }}
+            >
+              {t('shared.labels.expireTime')}:{' '}
+              <Box
+                component="span"
+                className="tabular-nums"
+                sx={{ fontWeight: 600, color: 'text.primary' }}
+              >
+                {parseExpire(current.extra.expire)}
+              </Box>
+            </Typography>
+          </Stack>
         )}
+      </Box>
 
-        {current.extra && (
-          <>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <SpeedOutlined fontSize="small" color="action" />
-              <Typography variant="body2" color="text.secondary">
+      {current.extra && (
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 0.5,
+            minWidth: 0,
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1,
+            }}
+          >
+            <Stack
+              direction="row"
+              spacing={0.6}
+              sx={{ alignItems: 'center', minWidth: 0 }}
+            >
+              <SpeedOutlined sx={{ fontSize: 16, color: 'text.secondary' }} />
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                noWrap
+                sx={{ fontSize: 'var(--text-sm)' }}
+              >
                 {t('shared.labels.usedTotal')}:{' '}
-                <Box component="span" sx={{ fontWeight: 'medium' }}>
+                <Box
+                  component="span"
+                  className="tabular-nums"
+                  sx={{ fontWeight: 600, color: 'text.primary' }}
+                >
                   {parseTraffic(usedTraffic)} /{' '}
                   {parseTraffic(current.extra.total)}
                 </Box>
               </Typography>
             </Stack>
+            <Typography
+              variant="caption"
+              className="tabular-nums"
+              color="text.secondary"
+              sx={{ fontWeight: 700, flexShrink: 0 }}
+            >
+              {trafficPercentage}%
+            </Typography>
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={trafficPercentage}
+            sx={{
+              height: 6,
+              borderRadius: 9999,
+              backgroundColor: alpha(theme.palette.primary.main, 0.12),
+            }}
+          />
+        </Box>
+      )}
 
-            {current.extra.expire > 0 && (
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <EventOutlined fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  {t('shared.labels.expireTime')}:{' '}
-                  <Box component="span" sx={{ fontWeight: 'medium' }}>
-                    {parseExpire(current.extra.expire)}
-                  </Box>
-                </Typography>
-              </Stack>
-            )}
-
-            <Box sx={{ mt: 1 }}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ mb: 0.5, display: 'block' }}
-              >
-                {trafficPercentage}%
-              </Typography>
-              <LinearProgress
-                variant="determinate"
-                value={trafficPercentage}
+      {current.updated && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: { xs: 'flex-start', md: 'flex-end' },
+          }}
+        >
+          <ConsoleBadge
+            tone="neutral"
+            size="xs"
+            icon={
+              <UpdateOutlined
                 sx={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                  fontSize: 14,
+                  animation: updating
+                    ? `${round} 1.5s linear infinite`
+                    : 'none',
                 }}
               />
-            </Box>
-          </>
-        )}
-      </Stack>
+            }
+            label={t('shared.labels.updateTime')}
+            value={dayjs(current.updated * 1000).format('YYYY-MM-DD HH:mm')}
+            onClick={onUpdateProfile}
+          />
+        </Box>
+      )}
     </Box>
   )
 }
@@ -238,25 +309,29 @@ const EmptyProfile = ({ onClick }: { onClick: () => void }) => {
     <Box
       sx={{
         display: 'flex',
-        flexDirection: 'column',
+        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        py: 2.4,
+        gap: 1.5,
+        py: 1.5,
+        px: 2,
         cursor: 'pointer',
-        '&:hover': { bgcolor: 'action.hover' },
-        borderRadius: 2,
+        '&:hover': { bgcolor: 'var(--cs-hover)' },
+        borderRadius: 'var(--cs-radius-sm)',
       }}
       onClick={onClick}
     >
       <CloudUploadOutlined
-        sx={{ fontSize: 60, color: 'primary.main', mb: 2 }}
+        sx={{ fontSize: 32, color: 'primary.main', flexShrink: 0 }}
       />
-      <Typography variant="h6" gutterBottom>
-        {t('profiles.page.actions.import')} {t('profiles.page.title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t('profiles.components.card.labels.clickToImport')}
-      </Typography>
+      <Box>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          {t('profiles.page.actions.import')} {t('profiles.page.title')}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {t('profiles.components.card.labels.clickToImport')}
+        </Typography>
+      </Box>
     </Box>
   )
 }

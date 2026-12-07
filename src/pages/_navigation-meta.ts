@@ -8,6 +8,10 @@ export const navigationItems = {
     label: 'layout.components.navigation.tabs.profiles',
     path: '/profile',
   },
+  appProxy: {
+    label: 'settings.sections.system.fields.appProxy',
+    path: '/app-proxy',
+  },
   connections: {
     label: 'layout.components.navigation.tabs.connections',
     path: '/connections',

@@ -1,0 +1,82 @@
+:root {
+  /* Aero Console semantic surfaces (Warm Alabaster) */
+  --cs-canvas: #f6f6f3;
+  --cs-chrome: #ecece8;
+  --cs-surface: #ffffff;
+  --cs-surface-2: #f2f2ee;
+  --cs-elevated: #ffffff;
+  --cs-hover: rgba(20, 24, 31, 0.045);
+  --cs-active: rgba(13, 148, 136, 0.11);
+
+  /* Brand & semantic accents (follow user theme overrides via --primary-main) */
+  --cs-accent: var(--primary-main, #0d9488);
+  --cs-accent-soft: var(--primary-soft, rgba(13, 148, 136, 0.12));
+  --cs-accent-soft-hover: var(--primary-soft-hover, rgba(13, 148, 136, 0.18));
+  --cs-amber: var(--secondary-main, #d97706);
+
+  /* Architectural hairline borders */
+  --cs-border-subtle: rgba(20, 24, 31, 0.08);
+  --cs-border-default: rgba(20, 24, 31, 0.13);
+  --cs-border-strong: rgba(20, 24, 31, 0.22);
+
+  /* Typography */
+  --cs-text-primary: var(--text-primary, #14181f);
+  --cs-text-secondary: var(--text-secondary, #4b5563);
+  --cs-text-muted: var(--text-muted, #6b7280);
+
+  /* Geometry */
+  --cs-topnav-h: 52px;
+  --cs-dock-h: 36px;
+  --cs-page-header-h: 46px;
+  --cs-sheet-narrow: 420px;
+  --cs-sheet-default: 540px;
+  --cs-sheet-wide: 680px;
+
+  /* Radii (crisp architectural instruments) */
+  --cs-radius-xs: 4px;
+  --cs-radius-sm: 6px;
+  --cs-radius-md: 10px;
+  --cs-radius-lg: 14px;
+  --cs-radius-pill: 9999px;
+
+  /* Restrained shadows */
+  --cs-shadow-card: 0 1px 2px rgba(20, 24, 31, 0.04);
+  --cs-shadow-popover:
+    0 10px 28px rgba(20, 24, 31, 0.12), 0 1px 3px rgba(20, 24, 31, 0.06);
+  --cs-shadow-sheet:
+    -12px 0 36px rgba(20, 24, 31, 0.14), 0 2px 8px rgba(20, 24, 31, 0.06);
+  --cs-shadow-palette:
+    0 24px 56px rgba(20, 24, 31, 0.2), 0 4px 12px rgba(20, 24, 31, 0.08);
+  --cs-backdrop: rgba(15, 20, 28, 0.34);
+
+  /* Motion */
+  --cs-ease-snap: cubic-bezier(0.2, 0, 0, 1);
+  --cs-ease-sheet: cubic-bezier(0.16, 1, 0.3, 1);
+  --cs-dur-fast: 110ms;
+  --cs-dur-normal: 170ms;
+  --cs-dur-sheet: 210ms;
+}
+
+:root[data-theme='dark'] {
+  /* Aero Console semantic surfaces (Obsidian Graphite) */
+  --cs-canvas: #0e1014;
+  --cs-chrome: #13161c;
+  --cs-surface: #171b22;
+  --cs-surface-2: #1d222b;
+  --cs-elevated: #202631;
+  --cs-hover: rgba(241, 245, 249, 0.06);
+  --cs-active: rgba(20, 184, 166, 0.18);
+
+  --cs-border-subtle: rgba(255, 255, 255, 0.075);
+  --cs-border-default: rgba(255, 255, 255, 0.12);
+  --cs-border-strong: rgba(255, 255, 255, 0.2);
+
+  --cs-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --cs-shadow-popover:
+    0 12px 32px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.28);
+  --cs-shadow-sheet:
+    -14px 0 42px rgba(0, 0, 0, 0.52), 0 2px 10px rgba(0, 0, 0, 0.3);
+  --cs-shadow-palette:
+    0 24px 64px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.35);
+  --cs-backdrop: rgba(4, 7, 12, 0.62);
+}

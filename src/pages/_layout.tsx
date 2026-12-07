@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 
 import { BaseErrorBoundary } from '@/components/base'
+import { AppConsoleOmniPalette } from '@/components/layout/console-omni-palette'
+import { ConsoleStatusDock } from '@/components/layout/console-status-dock'
+import { ConsoleTopNav } from '@/components/layout/console-top-nav'
 import { NoticeManager } from '@/components/layout/notice-manager'
 import { ServiceMigrationDialog } from '@/components/layout/service-migration-dialog'
 import { SysproxyPrivilegeDialog } from '@/components/layout/sysproxy-privilege-dialog'
@@ -18,6 +21,7 @@ import { useWindowDecorations } from '@/hooks/use-window'
 import { useEventBus } from '@/services/bus'
 import { handleNoticeMessage } from '@/services/notice-handlers'
 import { useThemeMode } from '@/services/states'
+import { useUiShellMode } from '@/ui/console'
 import getSystem from '@/utils/get-system'
 
 import {
@@ -46,6 +50,8 @@ const Layout = () => {
   const themeReady = useMemo(() => Boolean(theme), [theme])
   const { decorated } = useWindowDecorations()
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
+  const shellMode = useUiShellMode()
+  const isConsoleShell = shellMode === 'console'
 
   useLoadingOverlay(themeReady)
 
@@ -77,12 +83,12 @@ const Layout = () => {
         style={{
           width: '100vw',
           height: '100vh',
-          background: mode === 'light' ? '#F3F5F8' : '#12151C',
+          background: mode === 'light' ? '#F6F6F3' : '#0E1014',
           transition: 'background 0.2s',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: mode === 'light' ? '#0F172A' : '#F1F5F9',
+          color: mode === 'light' ? '#14181F' : '#F1F5F9',
         }}
       />
     )
@@ -96,7 +102,11 @@ const Layout = () => {
       <Paper
         square
         elevation={0}
-        className={`${OS} layout layout--workbench${navCollapsed ? ' layout--nav-collapsed' : ''}`}
+        className={
+          isConsoleShell
+            ? `${OS} layout layout--console${navCollapsed ? ' layout--nav-collapsed' : ''}`
+            : `${OS} layout layout--workbench${navCollapsed ? ' layout--nav-collapsed' : ''}`
+        }
         style={{
           borderTopLeftRadius: '0px',
           borderTopRightRadius: '0px',
@@ -113,7 +123,11 @@ const Layout = () => {
           }
         }}
         sx={[
-          { bgcolor: 'var(--surface-sidebar)' },
+          {
+            bgcolor: isConsoleShell
+              ? 'var(--cs-chrome)'
+              : 'var(--surface-sidebar)',
+          },
           OS === 'linux'
             ? {
                 borderRadius: '10px',
@@ -125,30 +139,57 @@ const Layout = () => {
       >
         {decorated === false && <WindowResizeHandles />}
 
-        <WorkbenchTopBar
-          isDark={isDark}
-          decorated={decorated}
-          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        />
-        <WorkbenchCommandPalette
-          open={commandPaletteOpen}
-          onOpenChange={setCommandPaletteOpen}
-        />
+        {isConsoleShell ? (
+          <>
+            <ConsoleTopNav
+              isDark={isDark}
+              isCollapsed={navCollapsed}
+              decorated={decorated}
+              onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+            />
+            <AppConsoleOmniPalette
+              open={commandPaletteOpen}
+              onOpenChange={setCommandPaletteOpen}
+            />
 
-        <div className="layout-content">
-          <WorkbenchRail isCollapsed={navCollapsed} />
-
-          <div className="layout-content__right">
-            <div className="the-bar" />
-            <div className="the-content">
+            <main className="cs-stage">
               <BaseErrorBoundary>
                 <div key={location.pathname} className="cv-route-stage">
                   <Outlet />
                 </div>
               </BaseErrorBoundary>
+            </main>
+
+            <ConsoleStatusDock />
+          </>
+        ) : (
+          <>
+            <WorkbenchTopBar
+              isDark={isDark}
+              decorated={decorated}
+              onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+            />
+            <WorkbenchCommandPalette
+              open={commandPaletteOpen}
+              onOpenChange={setCommandPaletteOpen}
+            />
+
+            <div className="layout-content">
+              <WorkbenchRail isCollapsed={navCollapsed} />
+
+              <div className="layout-content__right">
+                <div className="the-bar" />
+                <div className="the-content">
+                  <BaseErrorBoundary>
+                    <div key={location.pathname} className="cv-route-stage">
+                      <Outlet />
+                    </div>
+                  </BaseErrorBoundary>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </Paper>
     </ThemeProvider>
   )

@@ -20,11 +20,7 @@ import LogItem from '@/components/log/log-item'
 import { useClashLog } from '@/hooks/use-clash-log'
 import { useLogData } from '@/hooks/use-log-data'
 import { usePageSearch } from '@/hooks/use-page-search'
-import {
-  SegmentedControl,
-  StatusPill,
-  type SegmentedOption,
-} from '@/ui/workbench'
+import { ConsoleBadge, ConsoleTabs, type ConsoleTabOption } from '@/ui/console'
 
 const LOG_LEVEL_OPTIONS: {
   value: LogFilter
@@ -123,7 +119,7 @@ const LogPage = () => {
     }))
   }
 
-  const levelOptions = useMemo<SegmentedOption<LogFilter>[]>(
+  const levelOptions = useMemo<ConsoleTabOption<LogFilter>[]>(
     () =>
       LOG_LEVEL_OPTIONS.map((option) => ({
         value: option.value,
@@ -151,7 +147,7 @@ const LogPage = () => {
       }}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <StatusPill
+          <ConsoleBadge
             tone={enableLog ? 'success' : 'warning'}
             liveDot={enableLog}
             icon={
@@ -182,8 +178,8 @@ const LogPage = () => {
             color="inherit"
             onClick={handleToggleOrder}
             sx={{
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '8px',
+              border: '1px solid var(--cs-border-subtle)',
+              borderRadius: 'var(--cs-radius-sm)',
             }}
           >
             <SwapVertRounded
@@ -213,10 +209,10 @@ const LogPage = () => {
           mt: 1.5,
           mb: 1.25,
           p: 1,
-          borderRadius: '12px',
-          bgcolor: 'background.paper',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-card)',
+          borderRadius: 'var(--cs-radius-md)',
+          bgcolor: 'var(--cs-surface)',
+          border: '1px solid var(--cs-border-subtle)',
+          boxShadow: 'var(--cs-shadow-card)',
           display: 'flex',
           alignItems: 'center',
           gap: 1,
@@ -224,7 +220,7 @@ const LogPage = () => {
           flexShrink: 0,
         }}
       >
-        <SegmentedControl
+        <ConsoleTabs
           size="sm"
           value={logState}
           onChange={handleLogLevelChange}
@@ -232,13 +228,20 @@ const LogPage = () => {
           ariaLabel={t('logs.page.title')}
         />
 
-        <StatusPill
+        <ConsoleBadge
           tone={isLevelFilteredByCore ? 'warning' : 'neutral'}
           label={t('settings.sections.clash.form.fields.logLevel')}
           value={normalizedKernelLevel.toUpperCase()}
           trailing={<OpenInNewRounded sx={{ fontSize: 12 }} />}
           title={t('settings.sections.clash.form.tooltips.logLevel')}
-          onClick={() => void navigate('/settings')}
+          onClick={() =>
+            void navigate('/settings', {
+              state: {
+                section: 'clash',
+                locateEntryId: 'settings.sections.clash.form.fields.logLevel',
+              },
+            })
+          }
         />
 
         <Box sx={{ flex: 1, minWidth: 180 }}>
@@ -258,10 +261,10 @@ const LogPage = () => {
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: '12px',
-          bgcolor: 'background.paper',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-card)',
+          borderRadius: 'var(--cs-radius-md)',
+          bgcolor: 'var(--cs-surface)',
+          border: '1px solid var(--cs-border-subtle)',
+          boxShadow: 'var(--cs-shadow-card)',
           overflow: 'hidden',
         }}
       >

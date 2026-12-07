@@ -43,23 +43,23 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: '12px',
-          backgroundColor: 'background.paper',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-card)',
+          borderRadius: 'var(--cs-radius-md)',
+          backgroundColor: 'var(--cs-surface)',
+          border: '1px solid var(--cs-border-subtle)',
+          boxShadow: 'var(--cs-shadow-card)',
           transition:
-            'border-color 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1)',
+            'border-color var(--cs-dur-fast) var(--cs-ease-snap), box-shadow var(--cs-dur-fast) var(--cs-ease-snap)',
         }}
         ref={ref}
       >
         <Box
           sx={{
-            px: 2,
-            py: 1.25,
+            px: 1.75,
+            py: 1.1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid var(--border-subtle)',
+            borderBottom: '1px solid var(--cs-border-subtle)',
           }}
         >
           <Box
@@ -76,16 +76,16 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: '9px',
-                width: 34,
-                height: 34,
-                mr: 1.5,
+                borderRadius: 'var(--cs-radius-sm)',
+                width: 28,
+                height: 28,
+                mr: 1.25,
                 flexShrink: 0,
                 backgroundColor: alpha(accent, isDark ? 0.16 : 0.1),
                 border: `1px solid ${alpha(accent, isDark ? 0.24 : 0.14)}`,
                 color: accent,
                 '& svg': {
-                  fontSize: 19,
+                  fontSize: 16,
                 },
               }}
             >
@@ -97,8 +97,8 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
                   variant="h6"
                   sx={{
                     ...titleTruncateStyle,
-                    fontWeight: 600,
-                    fontSize: '0.975rem',
+                    fontWeight: 700,
+                    fontSize: '0.9rem',
                     letterSpacing: '-0.01em',
                   }}
                   title={title}
@@ -117,7 +117,7 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            p: noContentPadding ? 0 : 2,
+            p: noContentPadding ? 0 : 1.75,
             ...(minHeight && { minHeight }),
           }}
         >

@@ -50,7 +50,7 @@ import {
   selectGlobalChainNodes,
   selectRuleChainMembers,
 } from '@/types/proxy-view'
-import { InlineAlert } from '@/ui/workbench'
+import { ConsoleBanner } from '@/ui/console'
 import { debugLog } from '@/utils/debug'
 
 import { rebindProxyChainItems, type ProxyChainItem } from './proxy-chain-model'
@@ -653,13 +653,13 @@ export const ProxyChain = ({
 
       {chainError && (
         <Box sx={{ mb: 1.5 }}>
-          <InlineAlert
+          <ConsoleBanner
             severity="error"
             compact
             onClose={() => setChainError(null)}
           >
             {chainError}
-          </InlineAlert>
+          </ConsoleBanner>
         </Box>
       )}
 

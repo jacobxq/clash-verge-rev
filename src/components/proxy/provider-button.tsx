@@ -22,6 +22,7 @@ import { useAppRefreshers, useProxiesData } from '@/providers/app-data-context'
 import { syncRuntimeProviders } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
+import { ConsoleSheet, useUiShellMode } from '@/ui/console'
 import { WorkbenchDrawer } from '@/ui/workbench'
 import parseTraffic from '@/utils/parse-traffic'
 
@@ -45,6 +46,7 @@ const parseExpire = (expire?: number) => {
 
 export const ProviderButton = () => {
   const { t } = useTranslation()
+  const shellMode = useUiShellMode()
   const [open, setOpen] = useState(false)
   const { proxyView } = useProxiesData()
   const { refreshProxy } = useAppRefreshers()
@@ -307,26 +309,49 @@ export const ProviderButton = () => {
         {t('proxies.page.provider.title')}
       </Button>
 
-      <WorkbenchDrawer
-        open={open}
-        mode="overlay"
-        width="default"
-        title={t('proxies.page.provider.title')}
-        headerExtra={
-          <Button
-            variant="contained"
-            size="small"
-            onClick={updateAllProviders}
-            aria-label={t('proxies.page.provider.actions.updateAll')}
-          >
-            {t('proxies.page.provider.actions.updateAll')}
-          </Button>
-        }
-        disableFooter
-        onClose={handleClose}
-      >
-        {providerListContent}
-      </WorkbenchDrawer>
+      {shellMode === 'console' ? (
+        <ConsoleSheet
+          open={open}
+          mode="overlay"
+          width="default"
+          title={t('proxies.page.provider.title')}
+          headerExtra={
+            <Button
+              variant="contained"
+              size="small"
+              onClick={updateAllProviders}
+              aria-label={t('proxies.page.provider.actions.updateAll')}
+            >
+              {t('proxies.page.provider.actions.updateAll')}
+            </Button>
+          }
+          disableFooter
+          onClose={handleClose}
+        >
+          {providerListContent}
+        </ConsoleSheet>
+      ) : (
+        <WorkbenchDrawer
+          open={open}
+          mode="overlay"
+          width="default"
+          title={t('proxies.page.provider.title')}
+          headerExtra={
+            <Button
+              variant="contained"
+              size="small"
+              onClick={updateAllProviders}
+              aria-label={t('proxies.page.provider.actions.updateAll')}
+            >
+              {t('proxies.page.provider.actions.updateAll')}
+            </Button>
+          }
+          disableFooter
+          onClose={handleClose}
+        >
+          {providerListContent}
+        </WorkbenchDrawer>
+      )}
     </>
   )
 }

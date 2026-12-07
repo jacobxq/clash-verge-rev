@@ -208,11 +208,6 @@ const liteMode = {
 const settingsCatalog: readonly SettingEntry[] = [
   ...group(system, {
     'settings.sections.system.toggles.tunMode': 'TUN 虚拟网卡 vpn',
-    'settings.sections.system.fields.appProxy': {
-      id: 'app-proxy-viewer',
-      dialog: 'app-proxy-viewer',
-      aliases: 'app proxy 应用代理 进程 分流',
-    },
     'settings.sections.proxyControl.actions.uninstallService': {
       id: 'service-uninstall',
       fallback: 'settings.sections.system.toggles.tunMode',
@@ -611,6 +606,12 @@ const settingsCatalog: readonly SettingEntry[] = [
     'settings.components.verge.advanced.fields.vergeVersion': 'verge version ',
   }),
 ]
+
+export function getPlatformSettingsCatalog(platform: string): SettingEntry[] {
+  return settingsCatalog.filter(
+    (entry) => !entry.platforms || entry.platforms.includes(platform),
+  )
+}
 
 export function searchSettings(
   query: string,

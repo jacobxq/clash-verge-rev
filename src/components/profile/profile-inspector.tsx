@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { BaseEmpty } from '@/components/base'
 import { getNextUpdateTime } from '@/services/cmds'
-import { StatusPill } from '@/ui/workbench'
+import { ConsoleBadge } from '@/ui/console'
 import { isValidUrl } from '@/utils/network'
 import parseTraffic from '@/utils/parse-traffic'
 
@@ -184,7 +184,7 @@ export const ProfileInspector = ({
       {/* Profile identity summary */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <StatusPill
+          <ConsoleBadge
             size="xs"
             tone={isActive ? 'success' : 'neutral'}
             liveDot={isActive}
@@ -195,7 +195,11 @@ export const ProfileInspector = ({
             }
           />
           {item.type && (
-            <StatusPill size="xs" tone="info" label={item.type.toUpperCase()} />
+            <ConsoleBadge
+              size="xs"
+              tone="info"
+              label={item.type.toUpperCase()}
+            />
           )}
         </Box>
 
@@ -222,7 +226,7 @@ export const ProfileInspector = ({
 
         {hasUrl && (
           <Box sx={{ mt: 0.5 }}>
-            <StatusPill
+            <ConsoleBadge
               size="xs"
               tone="neutral"
               icon={<UpdateRounded sx={{ fontSize: 13 }} />}

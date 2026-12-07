@@ -9,6 +9,7 @@ import {
   MemoryRounded,
   SearchRounded,
   SettingsOutlined,
+  SwapHorizRounded,
   TroubleshootRounded,
 } from '@mui/icons-material'
 import {
@@ -39,6 +40,7 @@ import { entry_lightweight_mode, patchClashMode } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
+import { toggleUiShellMode } from '@/ui/console'
 import { BrandMark, BrandWordmark } from '@/ui/icons/brand-icons'
 import {
   SegmentedControl,
@@ -458,6 +460,26 @@ export const WorkbenchTopBar = ({
             }}
           >
             <HistoryEduOutlined sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title={t('settings.components.verge.layout.title')}>
+          <IconButton
+            size="small"
+            onClick={() => toggleUiShellMode()}
+            aria-label="Switch shell layout"
+            sx={{
+              width: 28,
+              height: 28,
+              borderRadius: '8px',
+              color: 'text.secondary',
+              '&:hover': {
+                color: 'primary.main',
+                bgcolor: 'var(--surface-hover)',
+              },
+            }}
+          >
+            <SwapHorizRounded sx={{ fontSize: 16 }} />
           </IconButton>
         </Tooltip>
 

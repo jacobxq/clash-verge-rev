@@ -314,3 +314,73 @@ export const NavSettingsColor = () => (
     <circle cx="10.4" cy="15.8" r="1.8" fill="#FFFFFF" />
   </ColorfulBadge>
 )
+
+export const NavAppProxyMono = () => (
+  <MonoFrame>
+    <rect
+      x="4"
+      y="4"
+      width="6.5"
+      height="6.5"
+      rx="1.6"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    />
+    <rect
+      x="13.5"
+      y="4"
+      width="6.5"
+      height="6.5"
+      rx="1.6"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    />
+    <rect
+      x="4"
+      y="13.5"
+      width="6.5"
+      height="6.5"
+      rx="1.6"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    />
+    <path
+      d="M14.2 16.75H19.8M17.4 14.3L20 16.75L17.4 19.2"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </MonoFrame>
+)
+
+export const NavAppProxyColor = () => (
+  <ColorfulBadge from="#14B8A6" to="#0D9488">
+    <rect x="5.8" y="5.8" width="5.2" height="5.2" rx="1.4" fill="#FFFFFF" />
+    <rect
+      x="13"
+      y="5.8"
+      width="5.2"
+      height="5.2"
+      rx="1.4"
+      fill="#FFFFFF"
+      fillOpacity="0.82"
+    />
+    <rect
+      x="5.8"
+      y="13"
+      width="5.2"
+      height="5.2"
+      rx="1.4"
+      fill="#FFFFFF"
+      fillOpacity="0.82"
+    />
+    <path
+      d="M13.2 15.6H18.2M16.2 13.5L18.4 15.6L16.2 17.7"
+      stroke="#FFFFFF"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </ColorfulBadge>
+)

@@ -21,6 +21,7 @@ import { useAppRefreshers, useRulesData } from '@/providers/app-data-context'
 import { syncRuntimeProviders } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
+import { ConsoleSheet, useUiShellMode } from '@/ui/console'
 import { WorkbenchDrawer } from '@/ui/workbench'
 
 const TypeBox = styled(Box)<{ component?: React.ElementType }>(({ theme }) => ({
@@ -37,6 +38,7 @@ const TypeBox = styled(Box)<{ component?: React.ElementType }>(({ theme }) => ({
 
 export const ProviderButton = () => {
   const { t } = useTranslation()
+  const shellMode = useUiShellMode()
   const [open, setOpen] = useState(false)
   const { ruleProviders } = useRulesData()
 
@@ -244,6 +246,9 @@ export const ProviderButton = () => {
     </List>
   )
 
+  const SheetComponent =
+    shellMode === 'console' ? ConsoleSheet : WorkbenchDrawer
+
   return (
     <>
       <Button
@@ -256,7 +261,7 @@ export const ProviderButton = () => {
         {t('rules.page.provider.trigger')} ({sortedProviderEntries.length})
       </Button>
 
-      <WorkbenchDrawer
+      <SheetComponent
         open={open}
         mode="overlay"
         width="default"
@@ -277,7 +282,7 @@ export const ProviderButton = () => {
         onClose={handleClose}
       >
         {providerList}
-      </WorkbenchDrawer>
+      </SheetComponent>
     </>
   )
 }

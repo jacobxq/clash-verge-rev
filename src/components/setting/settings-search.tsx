@@ -10,12 +10,23 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import getSystem from '@/utils/get-system'
 
-import { searchSettings, type SettingEntry } from './settings-catalog'
+import {
+  getPlatformSettingsCatalog,
+  searchSettings,
+  type SettingEntry,
+} from './settings-catalog'
 import {
   SettingsSearchContext,
   type SearchDialog,
@@ -27,6 +38,8 @@ const OS = getSystem()
 export function SettingsSearch({
   children,
   onLocate,
+  initialLocateId,
+  onInitialLocateHandled,
 }: {
   children: (
     header: ReactNode,
@@ -34,6 +47,8 @@ export function SettingsSearch({
     hidden: boolean,
   ) => ReactNode
   onLocate?: (entry: SettingEntry) => void
+  initialLocateId?: string
+  onInitialLocateHandled?: () => void
 }) {
   const { t } = useTranslation()
   const [registry] = useState(() => new Set<SearchDialog>())
@@ -58,8 +73,10 @@ export function SettingsSearch({
     [query, t],
   )
   const searching = !!query.trim()
-  const scroller = () =>
-    rootRef.current?.querySelector('.base-container > section')
+  const scroller = useCallback(
+    () => rootRef.current?.querySelector('.base-container > section'),
+    [],
+  )
   const restoreResults = () => {
     cancelLocateRef.current()
     setShowPage(false)
@@ -82,122 +99,138 @@ export function SettingsSearch({
       }),
     )
   }
-  const locate = (entry: SettingEntry) => {
-    cancelLocateRef.current()
-    onLocate?.(entry)
-    if (!showPage) resultScrollRef.current = scroller()?.scrollTop ?? 0
-    if (entry.dialog) {
-      const handles = [...registry].filter(
-        (handle) => handle.id === entry.dialog,
-      )
-      ;(handles.find((handle) => handle.isOpen) ?? handles[0])?.open()
-    } else setShowPage(true)
-    let highlighted: HTMLElement | null = null
-    let stopped = false
-    let sawScope = false
-    let temporaryTabIndex = false
-    const cleanup = () => {
-      stopped = true
-      observer.disconnect()
-      clearTimeout(timeout)
-      highlighted?.removeAttribute('data-search-highlight')
-      if (temporaryTabIndex) highlighted?.removeAttribute('tabindex')
-    }
-    const find = (timedOut = false) => {
-      if (stopped) return
-      const marker = entry.dialog
-        ? [
-            ...document.querySelectorAll(
-              `[data-settings-dialog="${entry.dialog}"]`,
-            ),
-          ].find(
-            (marker) =>
-              marker.closest('[role="dialog"]')?.getClientRects().length,
-          )
-        : rootRef.current
-      const scope = entry.dialog ? marker?.closest('[role="dialog"]') : marker
-      if (!scope) {
-        if (sawScope) {
-          cleanup()
-          inputRef.current?.focus()
-        }
-        return
+  const locate = useCallback(
+    (entry: SettingEntry) => {
+      cancelLocateRef.current()
+      onLocate?.(entry)
+      if (!showPage) resultScrollRef.current = scroller()?.scrollTop ?? 0
+      if (entry.dialog) {
+        const handles = [...registry].filter(
+          (handle) => handle.id === entry.dialog,
+        )
+        ;(handles.find((handle) => handle.isOpen) ?? handles[0])?.open()
+      } else setShowPage(true)
+      let highlighted: HTMLElement | null = null
+      let stopped = false
+      let sawScope = false
+      let temporaryTabIndex = false
+      const cleanup = () => {
+        stopped = true
+        observer.disconnect()
+        clearTimeout(timeout)
+        highlighted?.removeAttribute('data-search-highlight')
+        if (temporaryTabIndex) highlighted?.removeAttribute('tabindex')
       }
-      if (highlighted) return
-      sawScope = true
-      const pending = marker?.getAttribute('data-search-ready') === 'false'
-      if (pending && !timedOut) return
-      let target = pending
-        ? (scope.querySelector<HTMLElement>('[data-settings-loading]') ??
-          (marker instanceof HTMLElement ? marker : null))
-        : scope.querySelector<HTMLElement>(
-            `[data-setting-target="${entry.target ?? entry.id}"]`,
-          )
-      const fields = target
-        ? [
-            ...target.querySelectorAll<HTMLElement>(
-              'input,textarea,select,[role="combobox"]',
-            ),
-          ]
-        : []
-      const disabled =
-        target?.matches(':disabled,[aria-disabled="true"]') ||
-        (fields.length > 0 &&
-          fields.every((field) =>
-            field.matches(':disabled,[aria-disabled="true"]'),
-          ))
-      let fallback = pending
-      if (!target || !target.getClientRects().length || disabled) {
-        const fallbackId = disabled
-          ? (entry.prerequisite ?? entry.fallback)
-          : entry.fallback
-        if (fallbackId) {
-          target = scope.querySelector<HTMLElement>(
-            `[data-setting-target="${fallbackId}"]`,
-          )
-          fallback = !disabled || !entry.prerequisite
-        }
-      }
-      if (!target || !target.getClientRects().length) return
-      highlighted = target
-      target.setAttribute('data-search-highlight', 'true')
-      target.scrollIntoView({ block: 'center' })
-      const targetFocusable = target.matches(
-        'button,input,textarea,select,a[href],[tabindex]',
-      )
-      const control =
-        !fallback && !targetFocusable
+      const find = (timedOut = false) => {
+        if (stopped) return
+        const marker = entry.dialog
           ? [
-              ...target.querySelectorAll<HTMLElement>(
-                'input:not(:disabled),textarea:not(:disabled),button:not(:disabled),[role="combobox"],a[href]',
+              ...document.querySelectorAll(
+                `[data-settings-dialog="${entry.dialog}"]`,
               ),
             ].find(
-              (element) =>
-                element.getClientRects().length &&
-                element.getAttribute('aria-disabled') !== 'true',
+              (marker) =>
+                marker.closest('[role="dialog"]')?.getClientRects().length,
             )
-          : null
-      temporaryTabIndex = !control && !targetFocusable
-      if (temporaryTabIndex) target.tabIndex = -1
-      ;(control ?? target).focus({ preventScroll: true })
-    }
-    const observer = new MutationObserver(() => find())
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['style', 'class', 'data-search-ready', 'disabled'],
-    })
-    const timeout = setTimeout(() => {
-      if (!highlighted) {
-        find(true)
-        if (!highlighted) cleanup()
+          : rootRef.current
+        const scope = entry.dialog ? marker?.closest('[role="dialog"]') : marker
+        if (!scope) {
+          if (sawScope) {
+            cleanup()
+            inputRef.current?.focus()
+          }
+          return
+        }
+        if (highlighted) return
+        sawScope = true
+        const pending = marker?.getAttribute('data-search-ready') === 'false'
+        if (pending && !timedOut) return
+        let target = pending
+          ? (scope.querySelector<HTMLElement>('[data-settings-loading]') ??
+            (marker instanceof HTMLElement ? marker : null))
+          : scope.querySelector<HTMLElement>(
+              `[data-setting-target="${entry.target ?? entry.id}"]`,
+            )
+        const fields = target
+          ? [
+              ...target.querySelectorAll<HTMLElement>(
+                'input,textarea,select,[role="combobox"]',
+              ),
+            ]
+          : []
+        const disabled =
+          target?.matches(':disabled,[aria-disabled="true"]') ||
+          (fields.length > 0 &&
+            fields.every((field) =>
+              field.matches(':disabled,[aria-disabled="true"]'),
+            ))
+        let fallback = pending
+        if (!target || !target.getClientRects().length || disabled) {
+          const fallbackId = disabled
+            ? (entry.prerequisite ?? entry.fallback)
+            : entry.fallback
+          if (fallbackId) {
+            target = scope.querySelector<HTMLElement>(
+              `[data-setting-target="${fallbackId}"]`,
+            )
+            fallback = !disabled || !entry.prerequisite
+          }
+        }
+        if (!target || !target.getClientRects().length) return
+        highlighted = target
+        target.setAttribute('data-search-highlight', 'true')
+        target.scrollIntoView({ block: 'center' })
+        const targetFocusable = target.matches(
+          'button,input,textarea,select,a[href],[tabindex]',
+        )
+        const control =
+          !fallback && !targetFocusable
+            ? [
+                ...target.querySelectorAll<HTMLElement>(
+                  'input:not(:disabled),textarea:not(:disabled),button:not(:disabled),[role="combobox"],a[href]',
+                ),
+              ].find(
+                (element) =>
+                  element.getClientRects().length &&
+                  element.getAttribute('aria-disabled') !== 'true',
+              )
+            : null
+        temporaryTabIndex = !control && !targetFocusable
+        if (temporaryTabIndex) target.tabIndex = -1
+        ;(control ?? target).focus({ preventScroll: true })
       }
-    }, 5000)
-    cancelLocateRef.current = cleanup
-    requestAnimationFrame(() => find())
-  }
+      const observer = new MutationObserver(() => find())
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class', 'data-search-ready', 'disabled'],
+      })
+      const timeout = setTimeout(() => {
+        if (!highlighted) {
+          find(true)
+          if (!highlighted) cleanup()
+        }
+      }, 5000)
+      cancelLocateRef.current = cleanup
+      requestAnimationFrame(() => find())
+    },
+    [onLocate, registry, scroller, showPage],
+  )
   useEffect(() => () => cancelLocateRef.current(), [])
+  useEffect(() => {
+    if (!initialLocateId) return
+    const raf = requestAnimationFrame(() => {
+      const entry = getPlatformSettingsCatalog(OS).find(
+        (item) => item.id === initialLocateId,
+      )
+      if (entry) {
+        locate(entry)
+      }
+      onInitialLocateHandled?.()
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [initialLocateId, locate, onInitialLocateHandled])
   const moveSelection = (
     from: number,
     direction: number,

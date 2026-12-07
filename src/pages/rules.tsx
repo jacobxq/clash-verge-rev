@@ -42,11 +42,11 @@ import {
 import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
 import {
-  InlineAlert,
-  SectionCard,
-  SegmentedControl,
-  type SegmentedOption,
-} from '@/ui/workbench'
+  ConsoleBanner,
+  ConsoleSurface,
+  ConsoleTabs,
+  type ConsoleTabOption,
+} from '@/ui/console'
 import {
   formatDirectEntryRulePreview,
   formatProxyDomainRulePreview,
@@ -339,7 +339,7 @@ const RulesPage = () => {
     virtuosoRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const tabOptions = useMemo<SegmentedOption<RulesTab>[]>(
+  const tabOptions = useMemo<ConsoleTabOption<RulesTab>[]>(
     () => [
       {
         value: 'domains',
@@ -365,7 +365,7 @@ const RulesPage = () => {
       full
       title={t('rules.page.title')}
       header={
-        <SegmentedControl
+        <ConsoleTabs
           value={tab}
           onChange={setTab}
           options={tabOptions}
@@ -395,7 +395,7 @@ const RulesPage = () => {
             overflow: { xs: 'auto', md: 'hidden' },
           }}
         >
-          <SectionCard
+          <ConsoleSurface
             title={t('rules.page.tabs.domains')}
             badge={domains.length}
             action={
@@ -411,7 +411,7 @@ const RulesPage = () => {
               display: 'flex',
               flexDirection: 'column',
               minHeight: 0,
-              '& .wb-section-card__body': {
+              '& .cs-surface__body': {
                 display: 'flex',
                 flexDirection: 'column',
                 flex: 1,
@@ -497,9 +497,9 @@ const RulesPage = () => {
                 ))}
               </List>
             )}
-          </SectionCard>
+          </ConsoleSurface>
 
-          <SectionCard
+          <ConsoleSurface
             title={t('settings.modals.appProxy.direct.title')}
             subtitle={t('settings.modals.appProxy.direct.hint')}
             badge={direct.length}
@@ -507,7 +507,7 @@ const RulesPage = () => {
               display: 'flex',
               flexDirection: 'column',
               minHeight: 0,
-              '& .wb-section-card__body': {
+              '& .cs-surface__body': {
                 display: 'flex',
                 flexDirection: 'column',
                 flex: 1,
@@ -574,7 +574,7 @@ const RulesPage = () => {
                 ))}
               </List>
             )}
-          </SectionCard>
+          </ConsoleSurface>
         </Box>
       )}
 
@@ -602,7 +602,7 @@ const RulesPage = () => {
             }}
           >
             {!verge?.enable_tun_mode && (
-              <InlineAlert
+              <ConsoleBanner
                 severity="info"
                 action={
                   <Button
@@ -619,10 +619,10 @@ const RulesPage = () => {
                 }
               >
                 {t('settings.modals.appProxy.fields.systemProxyHint')}
-              </InlineAlert>
+              </ConsoleBanner>
             )}
 
-            <SectionCard
+            <ConsoleSurface
               title={t('settings.modals.appProxy.fields.added')}
               badge={apps.length}
               sx={{
@@ -630,7 +630,7 @@ const RulesPage = () => {
                 minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
-                '& .wb-section-card__body': {
+                '& .cs-surface__body': {
                   display: 'flex',
                   flexDirection: 'column',
                   flex: 1,
@@ -685,7 +685,7 @@ const RulesPage = () => {
                   ))}
                 </List>
               )}
-            </SectionCard>
+            </ConsoleSurface>
           </Box>
 
           <Box
@@ -697,10 +697,10 @@ const RulesPage = () => {
               overflowY: 'auto',
             }}
           >
-            <SectionCard
+            <ConsoleSurface
               title={t('settings.modals.appProxy.actions.add')}
               sx={{
-                '& .wb-section-card__body': {
+                '& .cs-surface__body': {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 1.25,
@@ -766,10 +766,10 @@ const RulesPage = () => {
                   {t('settings.modals.appProxy.actions.add')}
                 </Button>
               </Box>
-            </SectionCard>
+            </ConsoleSurface>
 
             {catalog.length > 0 && (
-              <SectionCard>
+              <ConsoleSurface>
                 <ProcessCatalogSection
                   catalog={catalog}
                   selected={processes}
@@ -777,7 +777,7 @@ const RulesPage = () => {
                     void handleToggleProcess(process, checked)
                   }
                 />
-              </SectionCard>
+              </ConsoleSurface>
             )}
           </Box>
         </Box>

@@ -62,7 +62,7 @@ export const SettingItem: React.FC<ItemProps> = ({
       data-setting-target={searchTarget}
       disablePadding
       sx={{
-        borderTop: '1px solid var(--border-subtle)',
+        borderTop: '1px solid var(--cs-border-subtle)',
       }}
     >
       <ListItemButton
@@ -88,9 +88,9 @@ export const SettingItem: React.FC<ItemProps> = ({
       sx={{
         px: 2.25,
         py: 1,
-        borderTop: '1px solid var(--border-subtle)',
+        borderTop: '1px solid var(--cs-border-subtle)',
         transition: 'background-color 120ms cubic-bezier(0.2, 0, 0, 1)',
-        '&:hover': { bgcolor: 'var(--surface-hover)' },
+        '&:hover': { bgcolor: 'var(--cs-hover)' },
       }}
     >
       <ListItemText primary={primary} secondary={secondary} />

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { closeConnection } from 'tauri-plugin-mihomo-api'
 
 import { useProfiles } from '@/hooks/use-profiles'
-import { SegmentedControl, type SegmentedOption } from '@/ui/workbench'
+import { ConsoleTabs, type ConsoleTabOption } from '@/ui/console'
 import parseTraffic from '@/utils/parse-traffic'
 
 import {
@@ -135,7 +135,7 @@ export function ConnectionInspectorPanel({
     [onSavingChange],
   )
 
-  const tabOptions = useMemo<SegmentedOption<'detail' | 'rule'>[]>(
+  const tabOptions = useMemo<ConsoleTabOption<'detail' | 'rule'>[]>(
     () => [
       {
         value: 'detail',
@@ -160,8 +160,9 @@ export function ConnectionInspectorPanel({
         userSelect: 'text',
       }}
     >
-      <SegmentedControl
+      <ConsoleTabs
         fullWidth
+        variant="underline"
         size="sm"
         value={tab === 'rule' && ruleTarget ? 'rule' : 'detail'}
         onChange={onTabChange}

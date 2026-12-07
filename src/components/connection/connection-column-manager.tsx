@@ -17,6 +17,7 @@ import {
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConsoleSheet, useUiShellMode } from '@/ui/console'
 import { WorkbenchDrawer } from '@/ui/workbench'
 
 const columnPointerSensor = PointerSensor.configure({
@@ -46,6 +47,7 @@ export const ConnectionColumnManager = ({
   onReset,
 }: Props) => {
   const { t } = useTranslation()
+  const shellMode = useUiShellMode()
 
   const visibleCount = useMemo(
     () => columns.filter((column) => column.visible).length,
@@ -98,8 +100,11 @@ export const ConnectionColumnManager = ({
     </DragDropProvider>
   )
 
+  const SheetComponent =
+    shellMode === 'console' ? ConsoleSheet : WorkbenchDrawer
+
   return (
-    <WorkbenchDrawer
+    <SheetComponent
       open={open}
       mode="overlay"
       width="narrow"
@@ -117,7 +122,7 @@ export const ConnectionColumnManager = ({
       }
     >
       {columnList}
-    </WorkbenchDrawer>
+    </SheetComponent>
   )
 }
 

@@ -41,10 +41,10 @@ import { useTrafficData } from '@/hooks/use-traffic-data'
 import { useVisibility } from '@/hooks/use-visibility'
 import { mutate } from '@/services/mutate'
 import {
-  SegmentedControl,
-  SplitWorkbench,
-  type SegmentedOption,
-} from '@/ui/workbench'
+  ConsoleMasterDetail,
+  ConsoleTabs,
+  type ConsoleTabOption,
+} from '@/ui/console'
 import parseTraffic from '@/utils/parse-traffic'
 
 type OrderFunc = (list: IConnectionsItem[]) => IConnectionsItem[]
@@ -207,7 +207,7 @@ const ConnectionsPage = () => {
   const hasTableData = filterConn.length > 0
   const closedCount = connections?.closedConnections.length ?? 0
 
-  const layoutOptions = useMemo<SegmentedOption<'list' | 'table'>[]>(
+  const layoutOptions = useMemo<ConsoleTabOption<'list' | 'table'>[]>(
     () => [
       {
         value: 'list',
@@ -225,7 +225,7 @@ const ConnectionsPage = () => {
     [t],
   )
 
-  const statusOptions = useMemo<SegmentedOption<'active' | 'closed'>[]>(
+  const statusOptions = useMemo<ConsoleTabOption<'active' | 'closed'>[]>(
     () => [
       {
         value: 'active',
@@ -241,7 +241,7 @@ const ConnectionsPage = () => {
     [closedCount, connections?.activeConnections.length, t],
   )
 
-  const protocolOptions = useMemo<SegmentedOption<NetworkFilter>[]>(
+  const protocolOptions = useMemo<ConsoleTabOption<NetworkFilter>[]>(
     () => [
       { value: 'all', label: 'All' },
       { value: 'tcp', label: 'TCP' },
@@ -275,9 +275,9 @@ const ConnectionsPage = () => {
               gap: 1.25,
               px: 1.25,
               py: 0.5,
-              borderRadius: '9px',
-              bgcolor: 'background.paper',
-              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--cs-radius-sm)',
+              bgcolor: 'var(--cs-surface)',
+              border: '1px solid var(--cs-border-subtle)',
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -306,7 +306,7 @@ const ConnectionsPage = () => {
             </Box>
           </Box>
 
-          <SegmentedControl
+          <ConsoleTabs
             size="xs"
             value={isTableLayout ? 'table' : 'list'}
             onChange={(layout) => setSetting((o) => ({ ...o, layout }))}
@@ -334,10 +334,10 @@ const ConnectionsPage = () => {
           mt: 1.5,
           mb: 1.25,
           p: 1,
-          borderRadius: '12px',
-          bgcolor: 'background.paper',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-card)',
+          borderRadius: 'var(--cs-radius-md)',
+          bgcolor: 'var(--cs-surface)',
+          border: '1px solid var(--cs-border-subtle)',
+          boxShadow: 'var(--cs-shadow-card)',
           display: 'flex',
           alignItems: 'center',
           gap: 1,
@@ -346,7 +346,7 @@ const ConnectionsPage = () => {
           flexShrink: 0,
         }}
       >
-        <SegmentedControl
+        <ConsoleTabs
           size="sm"
           value={connectionsType}
           onChange={selectConnectionsType}
@@ -354,7 +354,7 @@ const ConnectionsPage = () => {
           disabled={ruleSaving}
         />
 
-        <SegmentedControl
+        <ConsoleTabs
           size="xs"
           value={networkFilter}
           onChange={(proto) => {
@@ -427,7 +427,7 @@ const ConnectionsPage = () => {
       </Box>
 
       <Box sx={{ mx: 2, mb: 2, flex: 1, minHeight: 0, display: 'flex' }}>
-        <SplitWorkbench
+        <ConsoleMasterDetail
           inspectorOpen={Boolean(liveInspectedConnection)}
           inspectorWidth="default"
           inspectorDisableClose={ruleSaving}
@@ -455,10 +455,10 @@ const ConnectionsPage = () => {
                 minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
-                borderRadius: '12px',
-                bgcolor: 'background.paper',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-card)',
+                borderRadius: 'var(--cs-radius-md)',
+                bgcolor: 'var(--cs-surface)',
+                border: '1px solid var(--cs-border-subtle)',
+                boxShadow: 'var(--cs-shadow-card)',
                 overflow: 'hidden',
               }}
             >
