@@ -112,7 +112,7 @@ const ProfilePage = () => {
   )
   const [batchDeleteConfirmOpen, setBatchDeleteConfirmOpen] = useState(false)
   const [inspectedUid, setInspectedUid] = useState<string | null>(null)
-  const [inspectorOpen, setInspectorOpen] = useState(true)
+  const [inspectorOpen, setInspectorOpen] = useState(false)
   const itemActionsMapRef = useRef<
     Map<string, (action: ProfileItemAction) => void>
   >(new Map())
