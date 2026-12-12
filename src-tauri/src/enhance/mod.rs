@@ -1146,7 +1146,11 @@ pub async fn enhance(
         http_enabled,
         enable_external_controller,
         #[cfg(not(target_os = "windows"))]
-        redir_enabled,
+        if cfg!(target_os = "android") {
+            false
+        } else {
+            redir_enabled
+        },
         #[cfg(target_os = "linux")]
         tproxy_enabled,
     );
@@ -1181,13 +1185,27 @@ pub async fn enhance(
 
     notify_discarded_keys(authoritative.overridden(&authoritative.fingerprints, &authoritative.current(&config)));
     let config = authoritative.enforce(config);
-    let config = apply_app_proxy_rules(
-        config,
-        &app_proxy_apps,
-        &app_proxy_domains,
-        &app_proxy_processes,
-        &app_proxy_direct,
-    )?;
+    let config = if profile_uid.is_empty() {
+        #[cfg(target_os = "android")]
+        let _ = (&app_proxy_apps, &app_proxy_processes);
+        config
+    } else {
+        #[cfg(target_os = "android")]
+        {
+            let _ = (&app_proxy_apps, &app_proxy_processes);
+            apply_app_proxy_rules(config, &[], &app_proxy_domains, &[], &app_proxy_direct)?
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            apply_app_proxy_rules(
+                config,
+                &app_proxy_apps,
+                &app_proxy_domains,
+                &app_proxy_processes,
+                &app_proxy_direct,
+            )?
+        }
+    };
     let config = ensure_tun_default_mtu(config);
     let config = ensure_lan_bind_address(config);
 

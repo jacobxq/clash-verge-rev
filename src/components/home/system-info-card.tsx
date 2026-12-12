@@ -24,9 +24,12 @@ import { getSystemInfo } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import { useQuery } from '@/services/query-client'
 import { ConsoleBadge } from '@/ui/console'
+import getSystem from '@/utils/get-system'
 import { version as appVersion } from '@root/package.json'
 
 import { EnhancedCard } from './enhanced-card'
+
+const OS = getSystem()
 
 const getOsInfo = async () => {
   const info = await getSystemInfo()
@@ -217,29 +220,33 @@ export const SystemInfoCard = () => {
             {osInfo}
           </Typography>
         </Stack>
-        <Divider />
-        <Stack
-          direction="row"
-          sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-        >
-          <Typography variant="body2" color="text.secondary">
-            {t('home.components.systemInfo.fields.autoLaunch')}
-          </Typography>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Chip
-              size="small"
-              label={
-                autoLaunchEnabled
-                  ? t('shared.statuses.enabled')
-                  : t('shared.statuses.disabled')
-              }
-              color={autoLaunchEnabled ? 'success' : 'default'}
-              variant={autoLaunchEnabled ? 'filled' : 'outlined'}
-              onClick={toggleAutoLaunch}
-              sx={{ cursor: 'pointer' }}
-            />
-          </Stack>
-        </Stack>
+        {OS !== 'android' && (
+          <>
+            <Divider />
+            <Stack
+              direction="row"
+              sx={{ justifyContent: 'space-between', alignItems: 'center' }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {t('home.components.systemInfo.fields.autoLaunch')}
+              </Typography>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Chip
+                  size="small"
+                  label={
+                    autoLaunchEnabled
+                      ? t('shared.statuses.enabled')
+                      : t('shared.statuses.disabled')
+                  }
+                  color={autoLaunchEnabled ? 'success' : 'default'}
+                  variant={autoLaunchEnabled ? 'filled' : 'outlined'}
+                  onClick={toggleAutoLaunch}
+                  sx={{ cursor: 'pointer' }}
+                />
+              </Stack>
+            </Stack>
+          </>
+        )}
         <Divider />
         <Stack
           direction="row"
@@ -251,13 +258,20 @@ export const SystemInfoCard = () => {
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
             <Typography
               variant="body2"
-              onClick={handleRunningModeClick}
-              sx={{ ...runningModeStyle, fontWeight: 'medium' }}
+              onClick={OS !== 'android' ? handleRunningModeClick : undefined}
+              sx={{
+                ...runningModeStyle,
+                cursor:
+                  OS !== 'android' && isSidecarMode ? 'pointer' : 'default',
+                textDecoration:
+                  OS !== 'android' && isSidecarMode ? 'underline' : 'none',
+                fontWeight: 'medium',
+              }}
             >
               {getModeIcon()}
               {getModeText()}
             </Typography>
-            {isSidecarMode && (
+            {OS !== 'android' && isSidecarMode && (
               <ConsoleBadge
                 tone="warning"
                 size="xs"
@@ -269,24 +283,28 @@ export const SystemInfoCard = () => {
             )}
           </Stack>
         </Stack>
-        <Divider />
-        <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-          <Typography variant="body2" color="text.secondary">
-            {t('home.components.systemInfo.fields.lastCheckUpdate')}
-          </Typography>
-          <Typography
-            variant="body2"
-            onClick={onCheckUpdate}
-            sx={{
-              cursor: 'pointer',
-              textDecoration: 'underline',
-              fontWeight: 'medium',
-              '&:hover': { opacity: 0.7 },
-            }}
-          >
-            {lastCheckUpdateText}
-          </Typography>
-        </Stack>
+        {OS !== 'android' && (
+          <>
+            <Divider />
+            <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+              <Typography variant="body2" color="text.secondary">
+                {t('home.components.systemInfo.fields.lastCheckUpdate')}
+              </Typography>
+              <Typography
+                variant="body2"
+                onClick={onCheckUpdate}
+                sx={{
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  fontWeight: 'medium',
+                  '&:hover': { opacity: 0.7 },
+                }}
+              >
+                {lastCheckUpdateText}
+              </Typography>
+            </Stack>
+          </>
+        )}
         <Divider />
         <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
           <Typography variant="body2" color="text.secondary">

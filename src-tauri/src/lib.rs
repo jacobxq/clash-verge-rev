@@ -27,6 +27,31 @@ use tauri_plugin_deep_link::DeepLinkExt as _;
 
 pub static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
+#[cfg(any(target_os = "android", target_os = "ios"))]
+#[tauri::mobile_entry_point]
+pub fn mobile_entry() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let default_parallelism = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let worker_limit = std::cmp::min(default_parallelism, 4);
+    let blocking_limit = 2 * worker_limit;
+
+    #[allow(clippy::expect_used)]
+    let tokio_runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(worker_limit)
+        .max_blocking_threads(blocking_limit)
+        .enable_all()
+        .thread_name_fn(|| {
+            static ATOMIC_ID: AtomicUsize = AtomicUsize::new(0);
+            let id = ATOMIC_ID.fetch_add(1, Ordering::SeqCst);
+            format!("clash-verge-runtime-{id}")
+        })
+        .build()
+        .expect("failed to build tokio runtime");
+    tauri::async_runtime::set(tokio_runtime.handle().clone());
+
+    let _ = run();
+}
+
 /// Application initialization helper functions
 mod app_init {
     use super::*;
@@ -45,28 +70,38 @@ mod app_init {
         let mut builder = builder
             .plugin(tauri_plugin_clash_verge_sysinfo::init())
             .plugin(tauri_plugin_notification::init())
-            .plugin(
-                tauri_plugin_updater::Builder::new()
-                    .default_version_comparator(|current, release| {
-                        release.version > current
-                            || core::updater::is_build_to_stable(&current.to_string(), &release.version.to_string())
-                    })
-                    .build(),
-            )
             .plugin(tauri_plugin_clipboard_manager::init())
-            .plugin(tauri_plugin_global_shortcut::Builder::new().build())
             .plugin(tauri_plugin_fs::init())
             .plugin(tauri_plugin_dialog::init())
-            .plugin(tauri_plugin_shell::init())
             .plugin(tauri_plugin_opener::init())
             .plugin(tauri_plugin_deep_link::init())
-            .plugin(tauri_plugin_http::init())
-            .plugin(
-                tauri_plugin_mihomo::Builder::new()
-                    .protocol(tauri_plugin_mihomo::models::Protocol::LocalSocket)
-                    .socket_path(crate::config::IClashTemp::guard_external_controller_ipc())
-                    .build(),
-            );
+            .plugin(tauri_plugin_http::init());
+
+        #[cfg(target_os = "android")]
+        {
+            builder = builder.plugin(tauri_plugin_android_vpn::init());
+        }
+
+        #[cfg(not(target_os = "android"))]
+        {
+            builder = builder
+                .plugin(
+                    tauri_plugin_updater::Builder::new()
+                        .default_version_comparator(|current, release| {
+                            release.version > current
+                                || core::updater::is_build_to_stable(&current.to_string(), &release.version.to_string())
+                        })
+                        .build(),
+                )
+                .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+                .plugin(tauri_plugin_shell::init())
+                .plugin(
+                    tauri_plugin_mihomo::Builder::new()
+                        .protocol(tauri_plugin_mihomo::models::Protocol::LocalSocket)
+                        .socket_path(crate::config::IClashTemp::guard_external_controller_ipc())
+                        .build(),
+                );
+        }
 
         // Devtools plugin only in debug mode with feature tauri-dev
         // to avoid duplicated registering of logger since the devtools plugin also registers a logger
@@ -96,6 +131,7 @@ mod app_init {
     }
 
     /// Setup autostart plugin
+    #[cfg(not(target_os = "android"))]
     pub fn setup_autostart(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         #[cfg(target_os = "macos")]
         let mut auto_start_plugin_builder = tauri_plugin_autostart::Builder::new();
@@ -112,7 +148,13 @@ mod app_init {
         Ok(())
     }
 
+    #[cfg(target_os = "android")]
+    pub const fn setup_autostart(_app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+        Ok(())
+    }
+
     /// Setup window state management
+    #[cfg(not(target_os = "android"))]
     pub fn setup_window_state(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         logging!(debug, Type::Setup, "初始化窗口状态管理...");
         let window_state_plugin = tauri_plugin_window_state::Builder::new()
@@ -120,6 +162,11 @@ mod app_init {
             .with_state_flags(tauri_plugin_window_state::StateFlags::default())
             .build();
         app.handle().plugin(window_state_plugin)?;
+        Ok(())
+    }
+
+    #[cfg(target_os = "android")]
+    pub const fn setup_window_state(_app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         Ok(())
     }
 
@@ -206,6 +253,24 @@ pub fn run() -> std::process::ExitCode {
                 APP_HANDLE
                     .set(app.app_handle().clone())
                     .expect("failed to set global app handle");
+
+                #[cfg(target_os = "android")]
+                {
+                    use tauri_plugin_android_vpn::AndroidVpnExt as _;
+
+                    if let Ok(data_dir) = app.path().app_data_dir() {
+                        let _ = std::fs::create_dir_all(&data_dir);
+                        utils::dirs::init_android_app_data_dir(data_dir.clone());
+                        let _ = app.android_vpn().copy_geo_assets(data_dir.to_string_lossy());
+                    }
+                    let mihomo_plugin = tauri_plugin_mihomo::Builder::new()
+                        .protocol(tauri_plugin_mihomo::models::Protocol::LocalSocket)
+                        .socket_path(crate::config::IClashTemp::guard_external_controller_ipc())
+                        .build();
+                    if let Err(e) = app.handle().plugin(mihomo_plugin) {
+                        logging!(error, Type::Setup, "Failed to init mihomo plugin on Android: {e}");
+                    }
+                }
 
                 if let Err(e) = resolve::init_work_dir_and_logger() {
                     logging!(error, Type::Setup, "Failed to init work dir/logger: {e:#}");
@@ -296,10 +361,15 @@ pub fn run() -> std::process::ExitCode {
             }
 
             if let tauri::WindowEvent::CloseRequested { api, .. } = api {
-                api.prevent_close();
-                if let Some(window) = WindowManager::get_main_window() {
-                    let _ = window.hide();
+                #[cfg(not(target_os = "android"))]
+                {
+                    api.prevent_close();
+                    if let Some(window) = WindowManager::get_main_window() {
+                        let _ = window.hide();
+                    }
                 }
+                #[cfg(target_os = "android")]
+                let _ = api;
             }
         }
 

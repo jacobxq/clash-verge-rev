@@ -30,10 +30,13 @@ import {
 import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
 import { ConsoleBanner, ConsoleSurface } from '@/ui/console'
+import getSystem from '@/utils/get-system'
 import {
   parseDirectEntriesInput,
   parseProxyDomainsInput,
 } from '@/utils/proxy-domain'
+
+const OS = getSystem()
 
 interface InstalledApp {
   name: string
@@ -359,55 +362,58 @@ const AppProxyPage = () => {
                     placeholder={t('settings.modals.appProxy.fields.search')}
                     onChange={(event) => setQuery(event.target.value)}
                   />
-                  {query.trim() !== '' && candidates.length > 0 && (
-                    <List
-                      dense
-                      sx={{
-                        maxHeight: 200,
-                        overflowY: 'auto',
-                        border: '1px solid var(--cs-border-subtle)',
-                        borderRadius: 'var(--cs-radius-sm)',
-                      }}
-                    >
-                      {candidates.map((app) => (
-                        <ListItemButton
-                          key={app.path}
-                          onClick={() =>
-                            void handleAddApp(app.name, app.process, app.path)
-                          }
-                        >
-                          <ListItemText
-                            primary={app.name}
-                            secondary={app.process}
-                          />
-                        </ListItemButton>
-                      ))}
-                    </List>
-                  )}
+                  {(OS === 'android' || query.trim() !== '') &&
+                    candidates.length > 0 && (
+                      <List
+                        dense
+                        sx={{
+                          maxHeight: 200,
+                          overflowY: 'auto',
+                          border: '1px solid var(--cs-border-subtle)',
+                          borderRadius: 'var(--cs-radius-sm)',
+                        }}
+                      >
+                        {candidates.map((app) => (
+                          <ListItemButton
+                            key={app.path}
+                            onClick={() =>
+                              void handleAddApp(app.name, app.process, app.path)
+                            }
+                          >
+                            <ListItemText
+                              primary={app.name}
+                              secondary={app.process}
+                            />
+                          </ListItemButton>
+                        ))}
+                      </List>
+                    )}
                 </>
               )}
 
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  value={manual}
-                  placeholder={t('settings.modals.appProxy.fields.manual')}
-                  onChange={(event) => setManual(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      void handleAddApp(manual, manual)
-                    }
-                  }}
-                />
-                <Button
-                  variant="outlined"
-                  onClick={() => void handleAddApp(manual, manual)}
-                  sx={{ flexShrink: 0 }}
-                >
-                  {t('settings.modals.appProxy.actions.add')}
-                </Button>
-              </Box>
+              {OS !== 'android' && (
+                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    value={manual}
+                    placeholder={t('settings.modals.appProxy.fields.manual')}
+                    onChange={(event) => setManual(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        void handleAddApp(manual, manual)
+                      }
+                    }}
+                  />
+                  <Button
+                    variant="outlined"
+                    onClick={() => void handleAddApp(manual, manual)}
+                    sx={{ flexShrink: 0 }}
+                  >
+                    {t('settings.modals.appProxy.actions.add')}
+                  </Button>
+                </Box>
+              )}
 
               {apps.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">

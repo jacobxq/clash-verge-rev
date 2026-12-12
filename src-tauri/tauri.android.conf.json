@@ -1,0 +1,24 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "identifier": "com.clashflow.android",
+  "productName": "ClashFlow",
+  "bundle": {
+    "externalBin": [],
+    "resources": []
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": ["clash", "clash-verge", "proxydeck", "proxy-deck"],
+          "host": "install-config"
+        }
+      ]
+    }
+  },
+  "app": {
+    "security": {
+      "capabilities": ["android-capability"]
+    }
+  }
+}

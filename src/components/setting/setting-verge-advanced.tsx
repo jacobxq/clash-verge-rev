@@ -16,6 +16,7 @@ import {
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
 import { checkForUpdate as checkUpdate } from '@/services/update'
+import getSystem from '@/utils/get-system'
 import { version } from '@root/package.json'
 
 import { BackupViewer } from './mods/backup-viewer'
@@ -23,6 +24,8 @@ import { ConfigViewer } from './mods/config-viewer'
 import { LiteModeViewer } from './mods/lite-mode-viewer'
 import { SettingItem, SettingList } from './mods/setting-comp'
 import { UpdateViewer, type UpdateViewerRef } from './mods/update-viewer'
+
+const OS = getSystem()
 
 interface Props {
   onError?: (err: Error) => void
@@ -95,69 +98,79 @@ const SettingVergeAdvanced = ({ onError: _ }: Props) => {
         label={t('settings.components.verge.advanced.fields.runtimeConfig')}
       />
 
-      <SettingItem
-        data-setting-target="settings.components.verge.advanced.fields.openConfDir"
-        onClick={openAppDir}
-        label={t('settings.components.verge.advanced.fields.openConfDir')}
-        extra={
-          <TooltipIcon
-            title={t('settings.components.verge.advanced.tooltips.openConfDir')}
-            sx={{ opacity: '0.7' }}
+      {OS !== 'android' && (
+        <>
+          <SettingItem
+            data-setting-target="settings.components.verge.advanced.fields.openConfDir"
+            onClick={openAppDir}
+            label={t('settings.components.verge.advanced.fields.openConfDir')}
+            extra={
+              <TooltipIcon
+                title={t(
+                  'settings.components.verge.advanced.tooltips.openConfDir',
+                )}
+                sx={{ opacity: '0.7' }}
+              />
+            }
           />
-        }
-      />
 
-      <SettingItem
-        data-setting-target="settings.components.verge.advanced.fields.openCoreDir"
-        onClick={openCoreDir}
-        label={t('settings.components.verge.advanced.fields.openCoreDir')}
-      />
-
-      <SettingItem
-        data-setting-target="settings.components.verge.advanced.fields.openLogsDir"
-        onClick={openLogsDir}
-        label={t('settings.components.verge.advanced.fields.openLogsDir')}
-      />
-
-      <SettingItem
-        data-setting-target="settings.components.verge.advanced.fields.checkUpdates"
-        onClick={onCheckUpdate}
-        label={t('settings.components.verge.advanced.fields.checkUpdates')}
-      />
-
-      <SettingItem
-        data-setting-target="settings.components.verge.advanced.fields.openDevTools"
-        onClick={() => {
-          void mutate(() => openDevTools(), {
-            id: 'open-devtools',
-            errorNotice: false,
-          }).catch(() => {})
-        }}
-        label={t('settings.components.verge.advanced.fields.openDevTools')}
-      />
-
-      <SettingItem
-        data-setting-target="settings.components.verge.advanced.fields.liteModeSettings"
-        label={t('settings.components.verge.advanced.fields.liteModeSettings')}
-        extra={
-          <TooltipIcon
-            title={t('settings.components.verge.advanced.tooltips.liteMode')}
-            sx={{ opacity: '0.7' }}
+          <SettingItem
+            data-setting-target="settings.components.verge.advanced.fields.openCoreDir"
+            onClick={openCoreDir}
+            label={t('settings.components.verge.advanced.fields.openCoreDir')}
           />
-        }
-        onClick={() => liteModeRef.current?.open()}
-      />
 
-      <SettingItem
-        data-setting-target="settings.components.verge.advanced.fields.exit"
-        onClick={() => {
-          void mutate(() => exitApp(), {
-            id: 'exit-app',
-            errorNotice: false,
-          }).catch(() => {})
-        }}
-        label={t('settings.components.verge.advanced.fields.exit')}
-      />
+          <SettingItem
+            data-setting-target="settings.components.verge.advanced.fields.openLogsDir"
+            onClick={openLogsDir}
+            label={t('settings.components.verge.advanced.fields.openLogsDir')}
+          />
+
+          <SettingItem
+            data-setting-target="settings.components.verge.advanced.fields.checkUpdates"
+            onClick={onCheckUpdate}
+            label={t('settings.components.verge.advanced.fields.checkUpdates')}
+          />
+
+          <SettingItem
+            data-setting-target="settings.components.verge.advanced.fields.openDevTools"
+            onClick={() => {
+              void mutate(() => openDevTools(), {
+                id: 'open-devtools',
+                errorNotice: false,
+              }).catch(() => {})
+            }}
+            label={t('settings.components.verge.advanced.fields.openDevTools')}
+          />
+
+          <SettingItem
+            data-setting-target="settings.components.verge.advanced.fields.liteModeSettings"
+            label={t(
+              'settings.components.verge.advanced.fields.liteModeSettings',
+            )}
+            extra={
+              <TooltipIcon
+                title={t(
+                  'settings.components.verge.advanced.tooltips.liteMode',
+                )}
+                sx={{ opacity: '0.7' }}
+              />
+            }
+            onClick={() => liteModeRef.current?.open()}
+          />
+
+          <SettingItem
+            data-setting-target="settings.components.verge.advanced.fields.exit"
+            onClick={() => {
+              void mutate(() => exitApp(), {
+                id: 'exit-app',
+                errorNotice: false,
+              }).catch(() => {})
+            }}
+            label={t('settings.components.verge.advanced.fields.exit')}
+          />
+        </>
+      )}
 
       <SettingItem
         data-setting-target="settings.components.verge.advanced.fields.exportDiagnostics"

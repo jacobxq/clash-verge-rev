@@ -6,6 +6,7 @@ use reqwest::{
     header::{HeaderMap, HeaderValue, USER_AGENT},
 };
 use std::{sync::Arc, time::Duration};
+#[cfg(not(target_os = "android"))]
 use sysproxy::Sysproxy;
 use tauri::Url;
 use tristr::alias::String;
@@ -43,6 +44,7 @@ pub enum ProxyType {
 }
 
 #[derive(Debug, Clone, Copy)]
+#[cfg_attr(target_os = "android", allow(dead_code))]
 enum TlsRootMode {
     PlatformVerifier,
     StaticWebpkiRoots,
@@ -81,7 +83,7 @@ impl NetworkManager {
             .pool_max_idle_per_host(0)
             .pool_idle_timeout(None);
 
-        if matches!(tls_root_mode, TlsRootMode::StaticWebpkiRoots) {
+        if matches!(tls_root_mode, TlsRootMode::StaticWebpkiRoots) && !accept_invalid_certs {
             builder = builder.tls_backend_preconfigured(Self::build_static_webpki_tls_config()?);
         }
 
@@ -119,6 +121,7 @@ impl NetworkManager {
         Ok(config)
     }
 
+    #[cfg_attr(target_os = "android", allow(dead_code))]
     fn should_retry_with_static_webpki_roots(err: &anyhow::Error) -> bool {
         if err.chain().any(Self::is_legacy_tls_protocol_error) {
             return false;
@@ -166,6 +169,12 @@ impl NetworkManager {
         F: FnMut(TlsRootMode) -> Fut,
         Fut: std::future::Future<Output = Result<T>>,
     {
+        #[cfg(target_os = "android")]
+        {
+            let _ = allow_fallback;
+            request(TlsRootMode::StaticWebpkiRoots).await
+        }
+        #[cfg(not(target_os = "android"))]
         match request(TlsRootMode::PlatformVerifier).await {
             Ok(value) => Ok(value),
             Err(err) if allow_fallback && Self::should_retry_with_static_webpki_roots(&err) => {
@@ -260,9 +269,16 @@ impl NetworkManager {
                 Some(format!("http://127.0.0.1:{port}"))
             }
             ProxyType::System => {
-                if let Ok(p @ Sysproxy { enable: true, .. }) = Sysproxy::get_system_proxy() {
-                    Some(format!("http://{}:{}", p.host, p.port))
-                } else {
+                #[cfg(not(target_os = "android"))]
+                {
+                    if let Ok(p @ Sysproxy { enable: true, .. }) = Sysproxy::get_system_proxy() {
+                        Some(format!("http://{}:{}", p.host, p.port))
+                    } else {
+                        None
+                    }
+                }
+                #[cfg(target_os = "android")]
+                {
                     None
                 }
             }

@@ -319,9 +319,15 @@ pub fn get_last_part_and_decode(url: &str) -> Option<String> {
     )
 }
 
+#[cfg(not(target_os = "android"))]
 pub fn open_file(path: PathBuf) -> Result<()> {
     open::that_detached(path.as_os_str())?;
     Ok(())
+}
+
+#[cfg(target_os = "android")]
+pub fn open_file(_path: PathBuf) -> Result<()> {
+    bail!("Opening files with a desktop handler is not supported on Android")
 }
 
 pub fn open_latest_log(path: PathBuf) -> Result<()> {
@@ -336,6 +342,7 @@ pub fn open_app_latest_log() -> Result<()> {
 }
 
 pub async fn open_core_latest_log() -> Result<()> {
+    #[cfg(not(target_os = "android"))]
     let path = if matches!(
         *crate::core::CoreManager::global().get_running_mode(),
         crate::core::manager::RunningMode::Service
@@ -347,6 +354,8 @@ pub async fn open_core_latest_log() -> Result<()> {
     } else {
         crate::utils::dirs::clash_latest_log()?
     };
+    #[cfg(target_os = "android")]
+    let path = crate::utils::dirs::clash_latest_log()?;
     open_latest_log(path)
 }
 

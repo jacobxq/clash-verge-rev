@@ -1,0 +1,17 @@
+[package]
+name = "tauri-plugin-android-vpn"
+version = "0.1.0"
+edition = "2024"
+links = "tauri-plugin-android-vpn"
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tauri = { workspace = true }
+thiserror = "2"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[lints]
+workspace = true

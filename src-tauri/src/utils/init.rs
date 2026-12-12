@@ -15,6 +15,7 @@ use clash_verge_logging::Type;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::path::Path;
 use std::{path::PathBuf, str::FromStr as _};
+#[cfg(not(target_os = "android"))]
 use tauri_plugin_shell::ShellExt as _;
 use tokio::fs;
 use tokio::fs::DirEntry;
@@ -504,6 +505,14 @@ pub async fn init_config() -> Result<()> {
 }
 
 /// Initializes application resources after Tauri setup.
+#[cfg(target_os = "android")]
+#[allow(clippy::unused_async)]
+pub async fn init_resources() -> Result<()> {
+    Ok(())
+}
+
+/// Initializes application resources after Tauri setup.
+#[cfg(not(target_os = "android"))]
 pub async fn init_resources() -> Result<()> {
     let app_dir = dirs::app_home_dir()?;
     let res_dir = dirs::app_resources_dir()?;
@@ -585,7 +594,7 @@ pub fn init_scheme() -> Result<()> {
     crate::utils::linux::mime::ensure_mimeapps_entries(DESKTOP_FILE, DEEP_LINK_SCHEMES)?;
     Ok(())
 }
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "android"))]
 pub const fn init_scheme() -> Result<()> {
     Ok(())
 }
@@ -593,6 +602,13 @@ pub const fn init_scheme() -> Result<()> {
 #[cfg(target_os = "linux")]
 const DEEP_LINK_SCHEMES: &[&str] = &["clash", "clash-verge"];
 
+#[cfg(target_os = "android")]
+#[allow(clippy::unused_async)]
+pub async fn startup_script() -> Result<()> {
+    Ok(())
+}
+
+#[cfg(not(target_os = "android"))]
 pub async fn startup_script() -> Result<()> {
     let app_handle = handle::Handle::app_handle();
     let script_path = {

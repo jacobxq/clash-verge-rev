@@ -1135,6 +1135,7 @@ dependencies = [
  "sysproxy",
  "tauri",
  "tauri-build",
+ "tauri-plugin-android-vpn",
  "tauri-plugin-autostart",
  "tauri-plugin-clash-verge-sysinfo",
  "tauri-plugin-clipboard-manager",
@@ -7441,6 +7442,17 @@ dependencies = [
  "serde_json",
  "tauri-utils",
  "walkdir",
+]
+
+[[package]]
+name = "tauri-plugin-android-vpn"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "thiserror 2.0.20",
 ]
 
 [[package]]

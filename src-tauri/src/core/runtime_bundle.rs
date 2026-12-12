@@ -1,5 +1,6 @@
 use anyhow::{Context as _, Result, bail};
 use clash_verge_logging::{Type, logging};
+#[cfg(not(target_os = "android"))]
 use clash_verge_service_ipc::{RemoteProvider, RuntimeAsset, RuntimeBundle};
 use serde_yaml_ng::{Mapping, Value};
 use sha2::{Digest as _, Sha256};
@@ -16,6 +17,7 @@ pub(crate) const GEO_ASSETS: &[&str] = &[
 ];
 
 /// Provider identity used by the runtime config and core API.
+#[cfg(not(target_os = "android"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RemoteProviderRef {
     pub section: &'static str,
@@ -23,12 +25,14 @@ pub(crate) struct RemoteProviderRef {
     pub provider: RemoteProvider,
 }
 
+#[cfg(not(target_os = "android"))]
 struct RuntimeParts {
     config: Value,
     assets: Vec<RuntimeAsset>,
     remote_providers: Vec<RemoteProviderRef>,
 }
 
+#[cfg(not(target_os = "android"))]
 pub(crate) async fn collect_runtime_bundle(config_file: &Path, core_path: &Path) -> Result<RuntimeBundle> {
     let yaml = tokio::fs::read_to_string(config_file)
         .await
@@ -51,6 +55,7 @@ pub(crate) async fn collect_runtime_bundle(config_file: &Path, core_path: &Path)
     })
 }
 
+#[cfg(not(target_os = "android"))]
 pub(crate) fn remote_providers_of(config: &Mapping, config_root: &Path) -> Result<Vec<RemoteProviderRef>> {
     Ok(collect_runtime_parts(Value::Mapping(config.clone()), config_root)?.remote_providers)
 }
@@ -142,6 +147,7 @@ fn allocate_provider_destination(destination: &str, url: &str, reserved: &mut Ha
     }
 }
 
+#[cfg(not(target_os = "android"))]
 fn collect_runtime_parts(mut config: Value, config_root: &Path) -> Result<RuntimeParts> {
     let config_root = std::fs::canonicalize(config_root)?;
     let mut assets = Vec::new();
@@ -184,6 +190,7 @@ fn collect_runtime_parts(mut config: Value, config_root: &Path) -> Result<Runtim
 
 /// Rewrites provider paths and records copied assets separately from core-downloaded providers.
 /// Remote URLs let the service decide whether a core download cache remains reusable.
+#[cfg(not(target_os = "android"))]
 fn collect_provider_assets(
     config: &mut Value,
     section: &'static str,
@@ -271,6 +278,7 @@ fn collect_provider_assets(
 }
 
 /// Stages file-based ssh keys, which mihomo resolves against the core home directory.
+#[cfg(not(target_os = "android"))]
 fn collect_ssh_private_keys(
     config: &mut Value,
     config_root: &Path,
@@ -332,6 +340,7 @@ fn collect_ssh_private_keys(
 }
 
 /// Resolving a UNC or device path would authenticate to its server, so those stay with the core.
+#[cfg(not(target_os = "android"))]
 fn is_local_path(raw_path: &str) -> bool {
     match Path::new(raw_path).components().next() {
         Some(Component::Prefix(prefix)) => matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)),

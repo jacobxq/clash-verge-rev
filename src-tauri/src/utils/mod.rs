@@ -14,6 +14,10 @@ pub mod resolve;
 pub mod retry;
 #[cfg(target_os = "windows")]
 pub mod schtasks;
+#[cfg(not(target_os = "android"))]
+pub mod server;
+#[cfg(target_os = "android")]
+#[path = "server_android.rs"]
 pub mod server;
 pub mod singleton;
 pub mod speed;
@@ -21,5 +25,9 @@ pub(crate) mod startup;
 pub mod tmpl;
 #[cfg(target_os = "macos")]
 pub mod tray_speed;
+#[cfg(not(target_os = "android"))]
+pub mod window_manager;
+#[cfg(target_os = "android")]
+#[path = "window_manager_android.rs"]
 pub mod window_manager;
 pub mod yaml_emitter;

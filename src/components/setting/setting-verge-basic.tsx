@@ -126,7 +126,7 @@ const SettingVergeBasic = ({ onError }: Props) => {
         </GuardState>
       </SettingItem>
 
-      {OS !== 'linux' && (
+      {OS !== 'linux' && OS !== 'android' && (
         <SettingItem
           data-setting-target="settings.components.verge.basic.fields.trayClickEvent"
           label={t('settings.components.verge.basic.fields.trayClickEvent')}
@@ -161,29 +161,31 @@ const SettingVergeBasic = ({ onError }: Props) => {
         </SettingItem>
       )}
 
-      <SettingItem
-        data-setting-target="settings.components.verge.basic.fields.copyEnvType"
-        label={t('settings.components.verge.basic.fields.copyEnvType')}
-        extra={
-          <TooltipIcon icon={ContentCopyRounded} onClick={onCopyClashEnv} />
-        }
-      >
-        <GuardState
-          value={env_type ?? (OS === 'windows' ? 'powershell' : 'bash')}
-          onCatch={onError}
-          onFormat={(e: any) => e.target.value}
-          onChange={(e) => onChangeData({ env_type: e })}
-          onGuard={(e) => patchVerge({ env_type: e })}
+      {OS !== 'android' && (
+        <SettingItem
+          data-setting-target="settings.components.verge.basic.fields.copyEnvType"
+          label={t('settings.components.verge.basic.fields.copyEnvType')}
+          extra={
+            <TooltipIcon icon={ContentCopyRounded} onClick={onCopyClashEnv} />
+          }
         >
-          <Select size="small" sx={{ width: 140, '> div': { py: '7.5px' } }}>
-            <MenuItem value="bash">Bash</MenuItem>
-            <MenuItem value="fish">Fish</MenuItem>
-            <MenuItem value="nushell">Nushell</MenuItem>
-            <MenuItem value="cmd">CMD</MenuItem>
-            <MenuItem value="powershell">PowerShell</MenuItem>
-          </Select>
-        </GuardState>
-      </SettingItem>
+          <GuardState
+            value={env_type ?? (OS === 'windows' ? 'powershell' : 'bash')}
+            onCatch={onError}
+            onFormat={(e: any) => e.target.value}
+            onChange={(e) => onChangeData({ env_type: e })}
+            onGuard={(e) => patchVerge({ env_type: e })}
+          >
+            <Select size="small" sx={{ width: 140, '> div': { py: '7.5px' } }}>
+              <MenuItem value="bash">Bash</MenuItem>
+              <MenuItem value="fish">Fish</MenuItem>
+              <MenuItem value="nushell">Nushell</MenuItem>
+              <MenuItem value="cmd">CMD</MenuItem>
+              <MenuItem value="powershell">PowerShell</MenuItem>
+            </Select>
+          </GuardState>
+        </SettingItem>
+      )}
 
       <SettingItem
         data-setting-target="settings.components.verge.basic.fields.startPage"
@@ -208,66 +210,46 @@ const SettingVergeBasic = ({ onError }: Props) => {
         </GuardState>
       </SettingItem>
 
-      <SettingItem
-        data-setting-target="settings.components.verge.basic.fields.startupScript"
-        label={t('settings.components.verge.basic.fields.startupScript')}
-      >
-        <GuardState
-          value={startup_script ?? ''}
-          onCatch={onError}
-          onFormat={(e: any) => e.target.value}
-          onChange={(e) => onChangeData({ startup_script: e })}
-          onGuard={(e) => patchVerge({ startup_script: e })}
+      {OS !== 'android' && (
+        <SettingItem
+          data-setting-target="settings.components.verge.basic.fields.startupScript"
+          label={t('settings.components.verge.basic.fields.startupScript')}
         >
-          <Input
-            value={startup_script}
-            disabled
-            disableUnderline
-            sx={{ width: 230 }}
-            endAdornment={
-              <>
-                <Button
-                  data-setting-target="settings.components.verge.basic.actions.browse"
-                  onClick={() => {
-                    void (async () => {
-                      const prevScript = startup_script ?? ''
-                      try {
-                        const selected = await open({
-                          directory: false,
-                          multiple: false,
-                          filters: [
-                            {
-                              name: 'Shell Script',
-                              extensions: ['sh', 'bat', 'ps1'],
-                            },
-                          ],
-                        })
-                        if (selected) {
-                          const nextScript = `${selected}`
-                          onChangeData({ startup_script: nextScript })
-                          await patchVerge({ startup_script: nextScript })
-                        }
-                      } catch (err) {
-                        onChangeData({ startup_script: prevScript })
-                        if (onError) {
-                          onError(err as Error)
-                        } else {
-                          showNotice.error(err)
-                        }
-                      }
-                    })()
-                  }}
-                >
-                  {t('settings.components.verge.basic.actions.browse')}
-                </Button>
-                {startup_script && (
+          <GuardState
+            value={startup_script ?? ''}
+            onCatch={onError}
+            onFormat={(e: any) => e.target.value}
+            onChange={(e) => onChangeData({ startup_script: e })}
+            onGuard={(e) => patchVerge({ startup_script: e })}
+          >
+            <Input
+              value={startup_script}
+              disabled
+              disableUnderline
+              sx={{ width: 230 }}
+              endAdornment={
+                <>
                   <Button
+                    data-setting-target="settings.components.verge.basic.actions.browse"
                     onClick={() => {
                       void (async () => {
                         const prevScript = startup_script ?? ''
                         try {
-                          onChangeData({ startup_script: '' })
-                          await patchVerge({ startup_script: '' })
+                          const selected = await open({
+                            directory: false,
+                            multiple: false,
+                            filters: [
+                              {
+                                name: 'Shell Script',
+                                extensions: ['sh', 'bat', 'ps1'],
+                              },
+                            ],
+                          })
+                          if (selected) {
+                            const nextScript = `${selected}`
+                            onChangeData({ startup_script: nextScript })
+                            await patchVerge({ startup_script: nextScript })
+                          }
                         } catch (err) {
                           onChangeData({ startup_script: prevScript })
                           if (onError) {
@@ -279,14 +261,36 @@ const SettingVergeBasic = ({ onError }: Props) => {
                       })()
                     }}
                   >
-                    {t('shared.actions.clear')}
+                    {t('settings.components.verge.basic.actions.browse')}
                   </Button>
-                )}
-              </>
-            }
-          ></Input>
-        </GuardState>
-      </SettingItem>
+                  {startup_script && (
+                    <Button
+                      onClick={() => {
+                        void (async () => {
+                          const prevScript = startup_script ?? ''
+                          try {
+                            onChangeData({ startup_script: '' })
+                            await patchVerge({ startup_script: '' })
+                          } catch (err) {
+                            onChangeData({ startup_script: prevScript })
+                            if (onError) {
+                              onError(err as Error)
+                            } else {
+                              showNotice.error(err)
+                            }
+                          }
+                        })()
+                      }}
+                    >
+                      {t('shared.actions.clear')}
+                    </Button>
+                  )}
+                </>
+              }
+            ></Input>
+          </GuardState>
+        </SettingItem>
+      )}
 
       <SettingItem
         data-setting-target="settings.components.verge.basic.fields.themeSetting"
@@ -306,11 +310,13 @@ const SettingVergeBasic = ({ onError }: Props) => {
         label={t('settings.components.verge.basic.fields.misc')}
       />
 
-      <SettingItem
-        data-setting-target="settings.components.verge.basic.fields.hotkeySetting"
-        onClick={() => hotkeyRef.current?.open()}
-        label={t('settings.components.verge.basic.fields.hotkeySetting')}
-      />
+      {OS !== 'android' && (
+        <SettingItem
+          data-setting-target="settings.components.verge.basic.fields.hotkeySetting"
+          onClick={() => hotkeyRef.current?.open()}
+          label={t('settings.components.verge.basic.fields.hotkeySetting')}
+        />
+      )}
     </SettingList>
   )
 }

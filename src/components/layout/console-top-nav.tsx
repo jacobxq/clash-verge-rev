@@ -380,70 +380,84 @@ export const ConsoleTopNav = ({
       </Menu>
 
       <div className="cs-topnav__right" data-tauri-drag-region="false">
-        <Box
-          component="button"
-          type="button"
-          onClick={onOpenCommandPalette}
-          sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 1,
-            width: { xs: 112, sm: 168, lg: 216 },
-            height: 30,
-            px: 1.1,
-            borderRadius: 'var(--cs-radius-sm)',
-            border: '1px solid var(--cs-border-subtle)',
-            backgroundColor: 'var(--cs-surface)',
-            color: 'var(--cs-text-secondary)',
-            cursor: 'pointer',
-            fontFamily: 'var(--font-sans)',
-            fontSize: 'var(--text-xs)',
-            transition:
-              'border-color var(--cs-dur-fast) var(--cs-ease-snap), color var(--cs-dur-fast) var(--cs-ease-snap)',
-            '&:hover': {
-              borderColor: 'var(--cs-border-default)',
-              color: 'var(--cs-text-primary)',
-            },
-          }}
-        >
+        {OS === 'android' ? (
+          <Tooltip title={t('shared.placeholders.filter')}>
+            <IconButton
+              size="small"
+              onClick={onOpenCommandPalette}
+              aria-label={t('shared.placeholders.filter')}
+              sx={{ width: 28, height: 28, color: 'text.secondary' }}
+            >
+              <SearchRounded sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        ) : (
           <Box
+            component="button"
+            type="button"
+            onClick={onOpenCommandPalette}
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 0.6,
-              minWidth: 0,
-            }}
-          >
-            <SearchRounded sx={{ fontSize: 14, flexShrink: 0 }} />
-            <Typography
-              component="span"
-              noWrap
-              sx={{ fontSize: 'var(--text-xs)', fontWeight: 500 }}
-            >
-              {t('shared.placeholders.filter')}
-            </Typography>
-          </Box>
-          <Box
-            component="kbd"
-            sx={{
-              px: 0.6,
-              py: 0.1,
-              borderRadius: '4px',
+              justifyContent: 'space-between',
+              gap: 1,
+              width: { xs: 112, sm: 168, lg: 216 },
+              height: 30,
+              px: 1.1,
+              borderRadius: 'var(--cs-radius-sm)',
               border: '1px solid var(--cs-border-subtle)',
-              backgroundColor: 'var(--cs-surface-2)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              fontWeight: 600,
-              color: 'var(--cs-text-muted)',
-              flexShrink: 0,
+              backgroundColor: 'var(--cs-surface)',
+              color: 'var(--cs-text-secondary)',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-sans)',
+              fontSize: 'var(--text-xs)',
+              transition:
+                'border-color var(--cs-dur-fast) var(--cs-ease-snap), color var(--cs-dur-fast) var(--cs-ease-snap)',
+              '&:hover': {
+                borderColor: 'var(--cs-border-default)',
+                color: 'var(--cs-text-primary)',
+              },
             }}
           >
-            {shortcutHint}
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.6,
+                minWidth: 0,
+              }}
+            >
+              <SearchRounded sx={{ fontSize: 14, flexShrink: 0 }} />
+              <Typography
+                component="span"
+                noWrap
+                sx={{ fontSize: 'var(--text-xs)', fontWeight: 500 }}
+              >
+                {t('shared.placeholders.filter')}
+              </Typography>
+            </Box>
+            <Box
+              component="kbd"
+              sx={{
+                display: { xs: 'none', sm: 'inline-flex' },
+                px: 0.6,
+                py: 0.1,
+                borderRadius: '4px',
+                border: '1px solid var(--cs-border-subtle)',
+                backgroundColor: 'var(--cs-surface-2)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '10px',
+                fontWeight: 600,
+                color: 'var(--cs-text-muted)',
+                flexShrink: 0,
+              }}
+            >
+              {shortcutHint}
+            </Box>
           </Box>
-        </Box>
+        )}
 
-        <UpdateButton />
+        {OS !== 'android' && <UpdateButton />}
 
         <Tooltip
           title={
@@ -470,29 +484,33 @@ export const ConsoleTopNav = ({
           </IconButton>
         </Tooltip>
 
-        <Tooltip title={t('home.page.tooltips.lightweightMode')}>
-          <IconButton
-            size="small"
-            onClick={() => void handleEnterLightweight()}
-            aria-label={t('home.page.tooltips.lightweightMode')}
-            sx={{ width: 28, height: 28, color: 'text.secondary' }}
-          >
-            <HistoryEduOutlined sx={{ fontSize: 16 }} />
-          </IconButton>
-        </Tooltip>
+        {OS !== 'android' && (
+          <Tooltip title={t('home.page.tooltips.lightweightMode')}>
+            <IconButton
+              size="small"
+              onClick={() => void handleEnterLightweight()}
+              aria-label={t('home.page.tooltips.lightweightMode')}
+              sx={{ width: 28, height: 28, color: 'text.secondary' }}
+            >
+              <HistoryEduOutlined sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        )}
 
-        <Tooltip title={t('settings.components.verge.layout.title')}>
-          <IconButton
-            size="small"
-            onClick={() => toggleUiShellMode()}
-            aria-label="Switch shell layout"
-            sx={{ width: 28, height: 28, color: 'text.secondary' }}
-          >
-            <SwapHorizRounded sx={{ fontSize: 16 }} />
-          </IconButton>
-        </Tooltip>
+        {OS !== 'android' && (
+          <Tooltip title={t('settings.components.verge.layout.title')}>
+            <IconButton
+              size="small"
+              onClick={() => toggleUiShellMode()}
+              aria-label="Switch shell layout"
+              sx={{ width: 28, height: 28, color: 'text.secondary' }}
+            >
+              <SwapHorizRounded sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        )}
 
-        {decorated === false && OS !== 'macos' && (
+        {OS !== 'android' && decorated === false && OS !== 'macos' && (
           <Box sx={{ display: 'flex', ml: 0.25 }}>
             <WindowControls />
           </Box>

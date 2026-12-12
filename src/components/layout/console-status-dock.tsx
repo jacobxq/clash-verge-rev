@@ -29,10 +29,12 @@ import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
 import { ConsoleBadge, ConsoleTabs, type ConsoleTabOption } from '@/ui/console'
+import getSystem from '@/utils/get-system'
 import parseTraffic from '@/utils/parse-traffic'
 
 import { LayoutTraffic } from './layout-traffic'
 
+const OS = getSystem()
 const QUICK_MODES = ['rule', 'global', 'direct'] as const
 type QuickMode = (typeof QUICK_MODES)[number]
 
@@ -134,16 +136,18 @@ export const ConsoleStatusDock = () => {
   return (
     <footer className="cs-dock">
       <div className="cs-dock__left">
-        <ConsoleBadge
-          size="xs"
-          tone={systemProxyActive ? 'success' : 'neutral'}
-          liveDot={systemProxyActive}
-          active={systemProxyActive}
-          icon={<ComputerRounded sx={{ fontSize: 13 }} />}
-          label={t('settings.sections.system.toggles.systemProxy')}
-          title={t('settings.sections.proxyControl.tooltips.systemProxy')}
-          onClick={() => void handleToggleSysproxy()}
-        />
+        {OS !== 'android' && (
+          <ConsoleBadge
+            size="xs"
+            tone={systemProxyActive ? 'success' : 'neutral'}
+            liveDot={systemProxyActive}
+            active={systemProxyActive}
+            icon={<ComputerRounded sx={{ fontSize: 13 }} />}
+            label={t('settings.sections.system.toggles.systemProxy')}
+            title={t('settings.sections.proxyControl.tooltips.systemProxy')}
+            onClick={() => void handleToggleSysproxy()}
+          />
+        )}
 
         <ConsoleBadge
           size="xs"

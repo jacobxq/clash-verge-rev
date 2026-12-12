@@ -1,17 +1,11 @@
 use crate::core::notify::NoticeStatus;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[cfg(not(target_os = "android"))]
+use crate::core::service::{SERVICE_MANAGER, ServiceManager};
 use crate::{
     config::Config,
-    core::{
-        CoreManager, Timer,
-        handle::Handle,
-        hotkey::Hotkey,
-        logger,
-        manager::CoreFailure,
-        service::{SERVICE_MANAGER, ServiceManager},
-        tray::Tray,
-    },
+    core::{CoreManager, Timer, handle::Handle, hotkey::Hotkey, logger, manager::CoreFailure, tray::Tray},
     core::{auto_backup, lightweight::auto_lightweight_boot},
     feat,
     process::AsyncHandler,
@@ -22,6 +16,10 @@ use clash_verge_logging::{Type, logging, logging_error};
 #[cfg(target_os = "macos")]
 pub mod dns;
 mod scheme;
+#[cfg(not(target_os = "android"))]
+pub(crate) mod window;
+#[cfg(target_os = "android")]
+#[path = "window_android.rs"]
 pub(crate) mod window;
 mod window_script;
 
@@ -194,11 +192,16 @@ async fn init_verge_config_before_window() -> bool {
     success
 }
 
+#[cfg(not(target_os = "android"))]
 async fn init_service_manager() {
     clash_verge_service_ipc::set_config(Some(ServiceManager::config())).await;
 
     SERVICE_MANAGER.detect_startup_status().await;
 }
+
+#[cfg(target_os = "android")]
+#[allow(clippy::unused_async)]
+async fn init_service_manager() {}
 
 async fn init_core_manager() -> bool {
     match CoreManager::global().init().await {

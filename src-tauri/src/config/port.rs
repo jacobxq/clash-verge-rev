@@ -1,12 +1,15 @@
 use super::{Config, IClashTemp, IVerge, MixedPort};
 use crate::core::notify::NoticeStatus;
+#[cfg(not(target_os = "android"))]
+use crate::core::{
+    owner_identity::current_owner_credentials,
+    service::{SERVICE_MANAGER, ServiceStatus},
+};
 use crate::{
     constants::timing,
     core::{
         handle::Handle,
         listener::{ListenerBindScope, ListenerProbeOutcome, MIXED_PORT_KEY, proxy_listener_keys},
-        owner_identity::current_owner_credentials,
-        service::{SERVICE_MANAGER, ServiceStatus},
         validate::CoreConfigValidator,
     },
     process::AsyncHandler,
@@ -191,6 +194,13 @@ fn report_fallback_error(message: String) {
 
 // Only a service-managed core can still be running during startup. Every exit here decides
 // whether the app may renumber a port the user chose, so each one logs why.
+#[cfg(target_os = "android")]
+#[allow(clippy::unused_async)]
+async fn owned_service_core_uses_port(_port: u16) -> bool {
+    false
+}
+
+#[cfg(not(target_os = "android"))]
 async fn owned_service_core_uses_port(port: u16) -> bool {
     let service_status = SERVICE_MANAGER.current().await;
     if !matches!(service_status, ServiceStatus::Ready) {

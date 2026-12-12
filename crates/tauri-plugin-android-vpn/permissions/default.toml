@@ -1,0 +1,10 @@
+[default]
+description = "Default permissions for the Android VPN plugin"
+permissions = [
+  "allow-start-vpn",
+  "allow-stop-vpn",
+  "allow-reload-vpn",
+  "allow-get-vpn-status",
+  "allow-get-installed-apps",
+  "allow-copy-geo-assets",
+]

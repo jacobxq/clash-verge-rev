@@ -8,34 +8,58 @@ use crate::{
     feat,
     utils::dirs,
 };
-use tauri::{AppHandle, Manager as _, ipc::Channel};
+#[cfg(not(target_os = "android"))]
+use tauri::Manager as _;
+use tauri::{AppHandle, ipc::Channel};
 use tristr::alias::String;
 
 #[tauri::command]
 #[specta::specta]
 pub async fn open_app_dir() -> CmdResult<()> {
-    let app_dir = dirs::app_home_dir().stringify_err()?;
-    open::that(app_dir).stringify_err()
+    #[cfg(not(target_os = "android"))]
+    {
+        let app_dir = dirs::app_home_dir().stringify_err()?;
+        open::that(app_dir).stringify_err()
+    }
+    #[cfg(target_os = "android")]
+    {
+        Err("Opening directories is not supported on Android".into())
+    }
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn open_core_dir() -> CmdResult<()> {
-    let core_dir = tauri::utils::platform::current_exe().stringify_err()?;
-    let core_dir = core_dir.parent().ok_or("failed to get core dir")?;
-    open::that(core_dir).stringify_err()
+    #[cfg(not(target_os = "android"))]
+    {
+        let core_dir = tauri::utils::platform::current_exe().stringify_err()?;
+        let core_dir = core_dir.parent().ok_or("failed to get core dir")?;
+        open::that(core_dir).stringify_err()
+    }
+    #[cfg(target_os = "android")]
+    {
+        Err("Opening core directory is not supported on Android".into())
+    }
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn open_logs_dir() -> CmdResult<()> {
-    let log_dir = dirs::app_logs_dir().stringify_err()?;
-    open::that(log_dir).stringify_err()
+    #[cfg(not(target_os = "android"))]
+    {
+        let log_dir = dirs::app_logs_dir().stringify_err()?;
+        open::that(log_dir).stringify_err()
+    }
+    #[cfg(target_os = "android")]
+    {
+        Err("Opening logs directory is not supported on Android".into())
+    }
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn open_devtools(app_handle: AppHandle) {
+    #[cfg(not(target_os = "android"))]
     if let Some(window) = app_handle.get_webview_window("main") {
         if !window.is_devtools_open() {
             window.open_devtools();
@@ -43,6 +67,8 @@ pub fn open_devtools(app_handle: AppHandle) {
             window.close_devtools();
         }
     }
+    #[cfg(target_os = "android")]
+    let _ = app_handle;
 }
 
 #[tauri::command]

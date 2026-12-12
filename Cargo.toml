@@ -9,6 +9,7 @@ members = [
   "crates/tauri-plugin-clash-verge-sysinfo",
   "crates/clash-verge-i18n",
   "crates/clash-verge-limiter",
+  "crates/tauri-plugin-android-vpn",
 ]
 resolver = "2"
 

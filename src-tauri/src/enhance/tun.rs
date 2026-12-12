@@ -41,6 +41,12 @@ pub fn use_tun(mut config: Mapping, enable: bool) -> Mapping {
     }
 
     revise!(tun_val, "enable", enable);
+    #[cfg(target_os = "android")]
+    {
+        revise!(tun_val, "auto-route", false);
+        revise!(tun_val, "auto-detect-interface", false);
+        revise!(tun_val, "stack", "gvisor");
+    }
     revise!(config, "tun", tun_val);
 
     config

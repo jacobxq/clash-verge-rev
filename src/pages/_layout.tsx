@@ -51,7 +51,7 @@ const Layout = () => {
   const { decorated } = useWindowDecorations()
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const shellMode = useUiShellMode()
-  const isConsoleShell = shellMode === 'console'
+  const isConsoleShell = OS === 'android' || shellMode === 'console'
 
   useLoadingOverlay(themeReady)
 
@@ -97,8 +97,8 @@ const Layout = () => {
   return (
     <ThemeProvider theme={theme}>
       <NoticeManager position={verge?.notice_position} />
-      <ServiceMigrationDialog />
-      <SysproxyPrivilegeDialog />
+      {OS !== 'android' && <ServiceMigrationDialog />}
+      {OS !== 'android' && <SysproxyPrivilegeDialog />}
       <Paper
         square
         elevation={0}
@@ -134,10 +134,16 @@ const Layout = () => {
                 width: '100vw',
                 height: '100vh',
               }
-            : {},
+            : OS === 'android'
+              ? {
+                  width: '100vw',
+                  height: '100%',
+                  boxSizing: 'border-box',
+                }
+              : {},
         ]}
       >
-        {decorated === false && <WindowResizeHandles />}
+        {OS !== 'android' && decorated === false && <WindowResizeHandles />}
 
         {isConsoleShell ? (
           <>

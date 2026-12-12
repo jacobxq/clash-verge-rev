@@ -88,7 +88,27 @@ pub async fn get_installed_apps() -> CmdResult<Vec<InstalledApp>> {
         Ok(apps)
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "android")]
+    {
+        use crate::cmd::StringifyErr as _;
+        use tauri_plugin_android_vpn::AndroidVpnExt as _;
+
+        let app_handle = crate::core::handle::Handle::app_handle().clone();
+        let list = tokio::task::spawn_blocking(move || app_handle.android_vpn().get_installed_apps())
+            .await
+            .stringify_err()?
+            .stringify_err()?;
+        Ok(list
+            .into_iter()
+            .map(|app| InstalledApp {
+                name: app.name,
+                process: app.package_name.clone(),
+                path: app.package_name,
+            })
+            .collect())
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "android")))]
     {
         Ok(Vec::new())
     }
@@ -108,22 +128,30 @@ pub fn get_default_proxy_domains() -> Vec<std::string::String> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_process_catalog() -> Vec<ProcessEntry> {
-    let mut entries: Vec<ProcessEntry> = ["git", "node", "python", "brew", "curl"]
-        .iter()
-        .map(|process| ProcessEntry {
-            id: (*process).to_owned(),
-            process: (*process).to_owned(),
-            kind: ProcessEntryKind::CliTool,
-        })
-        .collect();
+    #[cfg(target_os = "android")]
+    {
+        Vec::new()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+        let mut entries: Vec<ProcessEntry> = ["git", "node", "python", "brew", "curl"]
+            .iter()
+            .map(|process| ProcessEntry {
+                id: (*process).to_owned(),
+                process: (*process).to_owned(),
+                kind: ProcessEntryKind::CliTool,
+            })
+            .collect();
 
-    // WebKit performs networking in its own process, outside every app bundle.
-    #[cfg(target_os = "macos")]
-    entries.push(ProcessEntry {
-        id: "webkit".to_owned(),
-        process: "com.apple.WebKit.Networking".to_owned(),
-        kind: ProcessEntryKind::SharedProcess,
-    });
+        // WebKit performs networking in its own process, outside every app bundle.
+        #[cfg(target_os = "macos")]
+        entries.push(ProcessEntry {
+            id: "webkit".to_owned(),
+            process: "com.apple.WebKit.Networking".to_owned(),
+            kind: ProcessEntryKind::SharedProcess,
+        });
 
-    entries
+        entries
+    }
 }

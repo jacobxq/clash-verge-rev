@@ -1,13 +1,15 @@
 use anyhow::Result;
-use clash_verge_logging::{LoggerConfig, Type, logging};
+use clash_verge_logging::LoggerConfig;
+#[cfg(not(target_os = "android"))]
+use clash_verge_logging::{Type, logging};
 
-use crate::{
-    core::{CoreManager, manager::RunningMode, service},
-    utils::dirs,
-};
+#[cfg(not(target_os = "android"))]
+use crate::core::{CoreManager, manager::RunningMode, service};
+use crate::utils::dirs;
 
 pub use clash_verge_logging::Logger;
 
+#[cfg(not(target_os = "android"))]
 const fn should_sync_service_writer(running_mode: RunningMode) -> bool {
     matches!(running_mode, RunningMode::Service)
 }
@@ -46,6 +48,7 @@ pub async fn update_log_config(log_max_size: u64, log_max_count: usize) -> Resul
 
     // The service writer is auxiliary to the local logger. Synchronize it only
     // for an active service session and do not roll back local settings on failure.
+    #[cfg(not(target_os = "android"))]
     if should_sync_service_writer(*CoreManager::global().get_running_mode())
         && let Err(error) = service::update_writer_by_service(&clash_verge_service_ipc::WriterConfig {
             directory: String::new(),

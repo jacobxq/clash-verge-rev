@@ -2,11 +2,22 @@ use crate::core::{CoreManager, handle, manager::RunningMode};
 use anyhow::Result;
 use async_trait::async_trait;
 use clash_verge_logging::{Type, logging};
+#[cfg(target_os = "android")]
+use std::sync::OnceLock;
 use std::{
     fs,
     path::{Path, PathBuf},
 };
+#[cfg(not(target_os = "android"))]
 use tauri::Manager as _;
+
+#[cfg(target_os = "android")]
+static ANDROID_APP_DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
+
+#[cfg(target_os = "android")]
+pub fn init_android_app_data_dir(dir: PathBuf) {
+    let _ = ANDROID_APP_DATA_DIR.set(dir);
+}
 
 #[cfg(not(debug_assertions))]
 pub static APP_ID: &str = "com.proxydeck.desktop";
@@ -25,6 +36,16 @@ pub static PROFILE_YAML: &str = "profiles.yaml";
 pub static UPDATE_INTERVAL_MIGRATED: &str = ".update-interval-migrated";
 
 /// Uses the same platform data resolver as Tauri, including before its handle exists.
+#[cfg(target_os = "android")]
+pub fn app_home_dir() -> Result<PathBuf> {
+    ANDROID_APP_DATA_DIR
+        .get()
+        .cloned()
+        .ok_or_else(|| anyhow::anyhow!("Android app data directory is not initialized"))
+}
+
+/// Uses the same platform data resolver as Tauri, including before its handle exists.
+#[cfg(not(target_os = "android"))]
 pub fn app_home_dir() -> Result<PathBuf> {
     ::dirs::data_dir()
         .map(|root| root.join(APP_ID))
@@ -66,6 +87,12 @@ pub fn preinit_app_data_dir() -> Result<PathBuf> {
     Ok(dir)
 }
 
+#[cfg(target_os = "android")]
+pub fn app_resources_dir() -> Result<PathBuf> {
+    Ok(app_home_dir()?.join("resources"))
+}
+
+#[cfg(not(target_os = "android"))]
 pub fn app_resources_dir() -> Result<PathBuf> {
     let app_handle = handle::Handle::app_handle();
 
@@ -201,10 +228,21 @@ pub fn get_encryption_key() -> Result<Vec<u8>> {
     }
 }
 
+#[cfg(target_os = "android")]
+pub fn ipc_path() -> Result<PathBuf> {
+    sidecar_ipc_path()
+}
+
+#[cfg(not(target_os = "android"))]
 pub fn ipc_path() -> Result<PathBuf> {
     Ok(PathBuf::from(clash_verge_service_ipc::mihomo_ipc_path(
         &crate::core::owner_identity::current_owner_identity()?,
     )))
+}
+
+#[cfg(target_os = "android")]
+pub fn sidecar_ipc_path() -> Result<PathBuf> {
+    Ok(app_home_dir()?.join("verge-mihomo.sock"))
 }
 
 #[cfg(target_os = "macos")]
@@ -215,7 +253,7 @@ pub fn sidecar_ipc_path() -> Result<PathBuf> {
     )
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "android")))]
 pub fn sidecar_ipc_path() -> Result<PathBuf> {
     Ok(sidecar_ipc_path_for(
         &preinit_app_data_dir()?,
