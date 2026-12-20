@@ -5,7 +5,8 @@ use anyhow::Result;
 use boa_engine::{Context, JsString, JsValue, Source, js_string, native_function::NativeFunction, property::Attribute};
 use clash_verge_logging::{Type, logging};
 use parking_lot::Mutex;
-use serde_yaml_ng::Mapping;
+use serde_json::Value as JsonValue;
+use serde_yaml_ng::{Mapping, Value as YamlValue};
 use std::sync::Arc;
 use tristr::alias::String;
 
@@ -213,16 +214,53 @@ fn eval_script(script: &str, config_json: &serde_json::Value, name: &String) -> 
         return bail("Script result exceeds maximum allowed size".to_owned());
     }
 
-    match serde_json::from_value::<Mapping>(result) {
-        Ok(config) => (Ok(use_lowercase(config)), outputs.lock().to_vec()),
-        Err(err) => {
-            logging!(
-                error,
-                Type::Config,
-                "Script execution error: {err:#}. Script name: {name}"
-            );
-            bail("Script execution failed".to_owned())
-        }
+    let JsonValue::Object(fields) = result else {
+        logging!(
+            error,
+            Type::Config,
+            "Script result is not a mapping. Script name: {name}"
+        );
+        return bail("Script execution failed".to_owned());
+    };
+    (Ok(use_lowercase(into_script_mapping(fields))), outputs.lock().to_vec())
+}
+
+fn into_script_mapping(fields: serde_json::Map<std::string::String, JsonValue>) -> Mapping {
+    let mut mapping = Mapping::with_capacity(fields.len());
+    for (key, value) in fields {
+        mapping.insert(YamlValue::String(key), into_yaml_value(value));
+    }
+    mapping
+}
+
+fn into_yaml_value(value: JsonValue) -> YamlValue {
+    match value {
+        JsonValue::Null => YamlValue::Null,
+        JsonValue::Bool(b) => YamlValue::Bool(b),
+        JsonValue::String(s) => YamlValue::String(s),
+        JsonValue::Number(n) => into_yaml_number(n),
+        JsonValue::Array(items) => YamlValue::Sequence(items.into_iter().map(into_yaml_value).collect()),
+        JsonValue::Object(fields) => YamlValue::Mapping(into_script_mapping(fields)),
+    }
+}
+
+fn into_yaml_number(number: serde_json::Number) -> YamlValue {
+    if let Some(i) = number.as_i64() {
+        return YamlValue::from(i);
+    }
+    if let Some(u) = number.as_u64() {
+        return YamlValue::from(u);
+    }
+
+    // Boa can store computed integers as Float64, but Mihomo rejects ports like 27295.0.
+    const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+    let Some(f) = number.as_f64() else {
+        return YamlValue::Null;
+    };
+    if f.abs() <= MAX_SAFE_INTEGER && f.fract() == 0.0 {
+        YamlValue::from(f as i64)
+    } else {
+        YamlValue::from(f)
     }
 }
 
@@ -252,4 +290,25 @@ fn escape_js_string_for_single_quote(s: &str) -> String {
         .replace('\n', "\\n") // 添加换行符转义
         .replace('\r', "\\r") // 添加回车转义
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn computed_listener_port_is_an_integer_without_rounding_other_numbers() {
+        let (result, _) = eval_script(
+            r"function main() {
+                const port = 20000 + ((-1 >>> 0) % 10000);
+                return { listeners: [{ port }], ratio: 1.25, large: 2 ** 53 };
+            }",
+            &serde_json::json!({}),
+            &"profile".into(),
+        );
+        let config = result.unwrap();
+        assert_eq!(config["listeners"][0]["port"].as_u64(), Some(27295));
+        assert_eq!(config["ratio"].as_f64(), Some(1.25));
+        assert!(config["large"].is_f64());
+    }
 }

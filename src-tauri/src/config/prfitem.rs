@@ -303,8 +303,8 @@ impl PrfItem {
                 {
                     let sub_info = v.to_str().unwrap_or("");
                     extra = Some(PrfExtra {
-                        upload: help::parse_str(sub_info, "upload").unwrap_or(0),
-                        download: help::parse_str(sub_info, "download").unwrap_or(0),
+                        upload: parse_usage_value(sub_info, "upload").unwrap_or(0),
+                        download: parse_usage_value(sub_info, "download").unwrap_or(0),
                         total: help::parse_str(sub_info, "total").unwrap_or(0),
                         expire: help::parse_str(sub_info, "expire").unwrap_or(0),
                     });
@@ -517,4 +517,34 @@ fn fix_dirty_url(input: &str) -> Result<Url> {
     }
 
     Ok(url)
+}
+
+fn parse_usage_value(target: &str, key: &str) -> Option<u64> {
+    target.split(';').map(str::trim).find_map(|s| {
+        let mut parts = s.splitn(2, '=');
+        match (parts.next(), parts.next()) {
+            (Some(k), Some(v)) if k == key => v.parse::<u64>().ok().or_else(|| {
+                v.parse::<f64>()
+                    .ok()
+                    .filter(|value| value.is_finite() && *value >= 0.0 && *value < u64::MAX as f64)
+                    .map(|value| value as u64)
+            }),
+            _ => None,
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Fractional upload/download values used to parse as 0 (#8850).
+    #[test]
+    fn parses_fractional_usage_values() {
+        let header = "upload=21679083060.1; download=5684389285.4; total=85899345920; expire=1800801383";
+        assert_eq!(parse_usage_value(header, "upload"), Some(21679083060));
+        assert_eq!(parse_usage_value(header, "download"), Some(5684389285));
+        assert_eq!(help::parse_str::<u64>(header, "total"), Some(85899345920));
+        assert_eq!(help::parse_str::<u64>(header, "expire"), Some(1800801383));
+    }
 }

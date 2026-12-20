@@ -47,10 +47,11 @@ impl<C: Clock> Limiter<C> {
     }
 
     pub fn check(&self) -> bool {
-        let now = self.clock.now_ms();
+        // Load before sampling so a stale sample cannot move a newer admission backward.
         let last = self.last_run_ms.load(Ordering::Relaxed);
+        let now = self.clock.now_ms();
 
-        if now < last + self.period_ms && now >= last {
+        if now >= last && now - last < self.period_ms {
             return false;
         }
 
@@ -100,10 +101,24 @@ mod tests {
         }
         let admitted = handles
             .into_iter()
-            .map(|handle| handle.join().unwrap_or(false))
+            .map(|handle| match handle.join() {
+                Ok(admitted) => admitted,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
             .filter(|passed| *passed)
             .count();
 
         assert_eq!(admitted, 1);
+    }
+
+    #[test]
+    fn max_timestamp_boundary_does_not_overflow() {
+        let clock = MockClock(AtomicU64::new(u64::MAX - 1));
+        let limiter = Limiter::new(Duration::from_millis(1), &clock);
+
+        assert!(limiter.check());
+        clock.0.store(u64::MAX, Ordering::SeqCst);
+        assert!(limiter.check());
+        assert!(!limiter.check());
     }
 }
